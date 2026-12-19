@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useAuth } from '../lib/auth';
+import { Field } from '../components/ui';
+import { Logo } from '../components/Layout';
+
+// Only allow redirects within this site
+const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
+
+function AuthShell({ title, subtitle, children }) {
+  return (
+    <div className="auth-wrap">
+      <div className="hero-glow" />
+      <div className="hero-glow two" />
+      <div className="auth-card glass">
+        <div style={{ marginBottom: 22 }}><Logo /></div>
+        <h1 style={{ fontSize: '1.7rem', marginBottom: 6 }}>{title}</h1>
+        <p className="muted">{subtitle}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await login(form.email, form.password);
+      nav(safeNext(params.get('next')) || '/my-courses', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AuthShell title="Welcome back" subtitle="Sign in to continue learning.">
+      <form className="stack" onSubmit={submit}>
+        <Field label="Email"><input className="input" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+        {error && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px' }}>{error}</div>}
+        <button className="btn primary lg block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>New here? <Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next'))}` : ''}`} className="grad-text"><b>Create an account</b></Link></p>
+      </form>
+    </AuthShell>
+  );
+}
+
+export function Register() {
+  const { register } = useAuth();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [errors, setErrors] = useState({});
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setErrors({});
+    try {
+      await register({ ...form, phone: form.phone || undefined });
+      nav(safeNext(params.get('next')) || '/courses', { replace: true });
+    } catch (err) {
+      setErrors(err.fields || {});
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AuthShell title="Create your account" subtitle="Free to join. Pay only for the courses you want.">
+      <form className="stack" onSubmit={submit}>
+        <Field label="Full name" error={errors.name}><input className="input" autoComplete="name" required value={form.name} onChange={set('name')} /></Field>
+        <Field label="Email" error={errors.email}><input className="input" type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></Field>
+        <Field label="Phone (optional)" hint="Helps us reach you about Whish payments" error={errors.phone}><input className="input" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
+        <Field label="Password" hint="At least 8 characters" error={errors.password}><input className="input" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} /></Field>
+        {error && !Object.keys(errors).length && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px' }}>{error}</div>}
+        <button className="btn primary lg block" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Already have an account? <Link to="/login" className="grad-text"><b>Sign in</b></Link></p>
+      </form>
+    </AuthShell>
+  );
+}

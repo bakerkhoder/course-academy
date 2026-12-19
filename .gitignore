@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.local
+whish-course-server/data/
+*.log
+.DS_Store
+
+# Personal notes (not part of the app)
+last-claude-chat-note.txt
+wish-merchant-steps.txt

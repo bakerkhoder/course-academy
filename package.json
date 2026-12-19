@@ -1,0 +1,13 @@
+{
+  "name": "course-platform",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix whish-course-server install && npm --prefix whish-course-frontend install",
+    "dev": "node scripts/dev.js",
+    "seed": "npm --prefix whish-course-server run seed -- --reset",
+    "test": "npm --prefix whish-course-server test",
+    "build": "npm --prefix whish-course-frontend run build",
+    "guide:pdf": "node scripts/build-guide.mjs"
+  },
+  "type": "module"
+}

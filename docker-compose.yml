@@ -1,0 +1,30 @@
+# Production: `docker compose up -d --build` on the server.
+# Caddy gets and renews the HTTPS certificate for $DOMAIN automatically.
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_SITE_NAME: ${SITE_NAME:-Academy}
+    restart: unless-stopped
+    env_file: ./whish-course-server/.env
+    environment:
+      NODE_ENV: production
+      PUBLIC_URL: https://${DOMAIN}
+    volumes:
+      - app-data:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [app]
+
+volumes:
+  app-data:
+  caddy-data:

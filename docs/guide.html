@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Academy Platform: User Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  @page :first { margin: 0; }
+  :root { --ink: #14151f; --ink-2: #4a4f63; --ink-3: #868ba0; --line: #e4e5ee; --accent: #7a5cf0; --accent-2: #f0587e; --soft: #f5f3ff; --good: #13814b; --warn: #9a6500; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.55 'Segoe UI', system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 22pt; margin: 0 0 6pt; letter-spacing: -0.02em; line-height: 1.15; }
+  h2 { font-size: 15pt; margin: 18pt 0 6pt; letter-spacing: -0.01em; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 4pt; break-after: avoid; }
+  h3 + p, h3 + ol, h3 + ul { break-before: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  code { font: 9pt Consolas, monospace; background: #f1f1f6; padding: 1pt 4pt; border-radius: 3pt; }
+  .muted { color: var(--ink-2); }
+  .chapter { break-before: page; }
+  .eyebrow { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 4pt; }
+  .lead { font-size: 11.5pt; color: var(--ink-2); max-width: 150mm; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 92mm; width: auto; margin: 0 auto; border-radius: 6pt; border: 1px solid var(--line); display: block; }
+  .two figure img { max-height: 70mm; }
+  .phone-row img { max-height: 120mm; }
+  figcaption { font-size: 8.5pt; color: var(--ink-3); margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; align-items: start; }
+  .phone-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10pt; }
+  .phone-row img { border-radius: 10pt; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 26pt; margin-bottom: 6pt; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 17pt; height: 17pt; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700; font-size: 8.5pt; display: grid; place-items: center; }
+  .box { border: 1px solid var(--line); border-radius: 8pt; padding: 10pt 12pt; margin: 8pt 0 10pt; break-inside: avoid; }
+  .box.tip { background: var(--soft); border-color: #ddd5ff; }
+  .box.warn { background: #fff8e6; border-color: #f3dea1; }
+  .box b.t { display: block; margin-bottom: 3pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 6pt 0 12pt; break-inside: avoid; }
+  th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); border-bottom: 1.5px solid var(--line); padding: 5pt 6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 6pt; vertical-align: top; }
+  .pill { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1pt 7pt; border-radius: 99pt; background: #eeeaff; color: #5b3fd6; }
+  .pill.g { background: #e3f6ec; color: var(--good); } .pill.y { background: #fff1cc; color: var(--warn); } .pill.r { background: #fde7ea; color: #b4233c; }
+
+  /* cover */
+  .cover { height: 297mm; padding: 26mm 22mm; color: #fff; position: relative; overflow: hidden; background: #0b0c14; display: flex; flex-direction: column; }
+  .cover::before { content: ''; position: absolute; width: 170mm; height: 170mm; right: -50mm; top: -40mm; background: radial-gradient(closest-side, rgba(139,108,255,.55), transparent); }
+  .cover::after { content: ''; position: absolute; width: 150mm; height: 150mm; left: -60mm; bottom: -30mm; background: radial-gradient(closest-side, rgba(255,107,139,.35), transparent); }
+  .cover > * { position: relative; z-index: 1; }
+  .cover .logo { display: flex; align-items: center; gap: 10pt; font-weight: 800; font-size: 15pt; }
+  .cover .mark { width: 30pt; height: 30pt; border-radius: 9pt; background: linear-gradient(135deg, #8b6cff, #ff6b8b); display: grid; place-items: center; }
+  .cover h1 { font-size: 38pt; margin-top: 40mm; line-height: 1.05; }
+  .cover h1 span { color: #b49cff; }
+  .cover p { color: #b9bdd0; font-size: 13pt; max-width: 130mm; }
+  .cover img { margin-top: auto; width: 100%; border-radius: 10pt; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 20pt 50pt rgba(0,0,0,.6); }
+  .cover .roles { display: flex; gap: 8pt; margin: 14pt 0 0; }
+  .cover .roles span { border: 1px solid rgba(255,255,255,.25); border-radius: 99pt; padding: 3pt 12pt; font-size: 10pt; }
+
+  .toc { columns: 2; column-gap: 14mm; }
+  .toc div { break-inside: avoid; margin-bottom: 9pt; }
+  .toc b { display: block; }
+  .toc span { color: var(--ink-2); font-size: 9.5pt; }
+  .role-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 10pt 0; }
+  .role-cards > div { border: 1px solid var(--line); border-radius: 8pt; padding: 10pt; }
+  .role-cards h3 { margin-top: 0; }
+  .role-cards ul { padding-left: 13pt; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="logo"><span class="mark"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg></span>Academy</div>
+  <h1>Your private<br/><span>video academy.</span><br/>User guide</h1>
+  <p>How customers, employees and admins use the platform day to day: buying and watching courses, publishing lessons from YouTube, selling with Whish and access codes, and reading the dashboard to make decisions.</p>
+  <div class="roles"><span>Customers</span><span>Employees</span><span>Admins</span></div>
+  <img src="screenshots/01-home.png" alt="Home page" />
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Contents</div>
+  <h1>What's inside</h1>
+  <div class="toc" style="margin-top:12pt">
+    <div><b>1. The platform at a glance</b><span>Roles, what each can do, how money and videos flow</span></div>
+    <div><b>2. Customers</b><span>Find a course, preview, pay with Whish, redeem a code, watch, track progress, review</span></div>
+    <div><b>3. Employees</b><span>Create a course, add lessons from YouTube or a file, video shape, send for review</span></div>
+    <div><b>4. Admins: content</b><span>Approve and publish, edit any course</span></div>
+    <div><b>5. Admins: selling</b><span>Access codes, payments, re-checking pending payments</span></div>
+    <div><b>6. Admins: people</b><span>Roles, disabling accounts, granting and removing courses</span></div>
+    <div><b>7. Admins: dashboard &amp; decisions</b><span>Every number explained, and what to do about it</span></div>
+    <div><b>8. Recording &amp; uploading videos</b><span>Phone videos, YouTube settings, thumbnails</span></div>
+    <div><b>9. Settings &amp; activity log</b><span>Whish mode, YouTube connection, audit trail</span></div>
+    <div><b>10. Routines &amp; troubleshooting</b><span>Daily / weekly checklist, common questions</span></div>
+    <div><b>11. Running costs &amp; safety</b><span>Hosting, backups, what is protected</span></div>
+  </div>
+
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 1</div>
+  <h1>The platform at a glance</h1>
+  <p class="lead">One website with three kinds of accounts. Everyone signs in at the same place. What they see depends on their role.</p>
+  <div class="role-cards">
+    <div><h3>Customer</h3><ul><li>Browses courses and watches free previews</li><li>Pays with Whish, or redeems an access code</li><li>Watches lessons on phone or computer</li><li>Progress is saved automatically</li><li>Leaves reviews</li></ul></div>
+    <div><h3>Employee</h3><ul><li>Everything a customer can do</li><li>Opens the <b>Studio</b></li><li>Creates <i>their own</i> courses and lessons</li><li>Sends a course to the admin for review</li><li>Cannot publish, see sales or manage users</li></ul></div>
+    <div><h3>Admin</h3><ul><li>Everything an employee can do, on <i>all</i> courses</li><li>Publishes / unpublishes</li><li>Creates access codes, sees payments</li><li>Manages users and roles</li><li>Reads the analytics dashboard</li></ul></div>
+  </div>
+  <h3>How the pieces fit</h3>
+  <table>
+    <tr><th style="width:24%">Thing</th><th>Where it lives</th><th>Why</th></tr>
+    <tr><td>Videos</td><td>Your YouTube channel, as <b>Unlisted</b> videos, played inside the site</td><td>Free storage and smooth streaming on every device</td></tr>
+    <tr><td>Courses, users, sales</td><td>The site's own SQL database (one file on the server, backed up daily)</td><td>Fast, private, costs nothing extra</td></tr>
+    <tr><td>Card / wallet money</td><td>Whish: the customer pays on Whish's page</td><td>The site never sees wallet details. Our server confirms with Whish before unlocking.</td></tr>
+    <tr><td>Cash / transfer money</td><td>You receive it, then send a one-time access code</td><td>Works even before your Whish merchant account is live</td></tr>
+  </table>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 2</div>
+  <h1>Customers</h1>
+  <p class="lead">This chapter can be shared with customers as-is.</p>
+
+  <h3>Find a course</h3>
+  <p>Open <b>Courses</b> in the top menu. Search by name, or tap a category. Each card shows the price, number of lessons, total length, rating and number of students.</p>
+  <figure><img src="screenshots/02-catalog.png" /><figcaption>The catalog: search, categories and course cards (cards tilt in 3D under the mouse)</figcaption></figure>
+
+  <h3>Look inside before buying</h3>
+  <p>A course page shows what you will learn, every lesson with its length, student reviews and the price. Lessons marked <span class="pill">Preview</span> are free to watch, without even creating an account. Locked lessons show a padlock.</p>
+  <figure><img src="screenshots/03-course.png" /><figcaption>Course page: description, lesson list, and the buy box on the right</figcaption></figure>
+</section>
+
+<section>
+  <h3>Create an account</h3>
+  <p>Click <b>Get started</b>. Enter your name, email and a password (8+ characters). The phone number is optional but helps if there is a question about a payment.</p>
+
+  <h3>Option A: pay with Whish</h3>
+  <ol class="steps">
+    <li>On the course page, click <b>Pay with Whish</b>.</li>
+    <li>You are taken to the Whish payment page. Confirm the payment in your Whish wallet.</li>
+    <li>You come back to the site, which shows <b>Confirming your payment…</b> for a few seconds while our server checks with Whish.</li>
+    <li>When you see <b>Payment confirmed!</b>, click <b>Start learning</b>. The course is now permanently in <b>My learning</b>.</li>
+  </ol>
+  <div class="two">
+    <figure><img src="screenshots/05-pay-mock.png" /><figcaption>While testing, a simulator stands in for the Whish page (no real money)</figcaption></figure>
+    <figure><img src="screenshots/06-pay-success.png" /><figcaption>After Whish confirms, the course unlocks</figcaption></figure>
+  </div>
+  <div class="box tip"><b class="t">If you closed the page too early</b>Nothing is lost. When Whish confirms the payment, the course unlocks on its own; check <b>My learning</b> a few minutes later. If it still doesn't appear, contact us with the time of the payment.</div>
+
+  <h3>Option B: redeem an access code</h3>
+  <p>If you paid another way (Whish transfer, cash, bank), we send you a code like <code>K7QM-3XPA-W9TD</code>.</p>
+  <ol class="steps">
+    <li>Sign in, then open <b>Redeem code</b> in the menu (or click <b>I have an access code</b> on the course page).</li>
+    <li>Type or paste the code. Capital letters and dashes are added for you.</li>
+    <li>Click <b>Unlock course</b>, then <b>Start learning</b>.</li>
+  </ol>
+  <div class="two">
+    <figure><img src="screenshots/08-redeem.png" /><figcaption>Entering the code</figcaption></figure>
+    <figure><img src="screenshots/09-redeem-done.png" /><figcaption>The course is unlocked on your account</figcaption></figure>
+  </div>
+  <div class="box warn"><b class="t">Each code works once</b>After it is used, it is tied to the account that used it. Don't share your code before redeeming it.</div>
+</section>
+
+<section>
+  <h3>Watch and learn</h3>
+  <p>The player keeps every video in the shape it was recorded: vertical phone videos stay tall and are never squeezed into a wide box. Your progress is saved automatically every few seconds, so you can stop on your laptop and continue on your phone. A lesson counts as completed when you have watched 90% of it, or click <b>Mark complete</b>. Use <b>Previous / Next</b> or the lesson list on the right to move around.</p>
+  <figure><img src="screenshots/07-learn.png" /><figcaption>The lesson player. Your email appears faintly on the video and moves around, to discourage sharing recordings.</figcaption></figure>
+  <div class="phone-row">
+    <figure><img src="screenshots/25-mobile-home.png" /><figcaption>On a phone: home</figcaption></figure>
+    <figure><img src="screenshots/26-mobile-course.png" /><figcaption>Course page</figcaption></figure>
+    <figure><img src="screenshots/27-mobile-learn.png" /><figcaption>Watching a lesson</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h3>My learning</h3>
+  <p><b>My learning</b> lists every course you own with a progress bar. The large card at the top takes you straight back to the next lesson you haven't finished.</p>
+  <figure><img src="screenshots/10-my-learning.png" /><figcaption>My learning: continue where you left off</figcaption></figure>
+  <h3>Reviews and account</h3>
+  <ul>
+    <li>Once you own a course, a <b>Rate this course</b> box appears on its page. You can update your review any time.</li>
+    <li><b>Account</b> (top-right avatar menu) lets you change your name, phone and password. Changing the password signs you out on other devices.</li>
+  </ul>
+
+  <div class="eyebrow" style="margin-top:22pt">Chapter 3</div>
+  <h1>Employees</h1>
+  <p class="lead">Employees prepare courses. An admin reviews and publishes them. To make someone an employee, an admin changes their role on the <b>Users</b> page.</p>
+  <figure><img src="screenshots/24-employee-studio.png" /><figcaption>The employee Studio: only your own courses, with their status</figcaption></figure>
+</section>
+
+<section>
+  <h3>Create a course</h3>
+  <ol class="steps">
+    <li>Open <b>Studio</b> in the top menu, then <b>New course</b>. Enter a title and price (0 = free).</li>
+    <li>Fill in the details: subtitle (one line that sells it), category, level, description. Click <b>Save changes</b>.</li>
+    <li>Optional: upload a cover image. Otherwise the first lesson's YouTube thumbnail is used.</li>
+    <li>Add lessons (next page), and tick <b>Free preview</b> on one or two good ones. Previews help people decide to buy.</li>
+    <li>Click <b>Send for review</b>. The admin is notified on their dashboard.</li>
+  </ol>
+  <figure><img src="screenshots/13-course-editor.png" /><figcaption>Course editor: details on the left, lessons on the right (reorder with the arrows, edit with the pencil)</figcaption></figure>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>Who can set it</th></tr>
+    <tr><td><span class="pill">draft</span></td><td>Being prepared. Invisible to customers.</td><td>Employee, admin</td></tr>
+    <tr><td><span class="pill y">review</span></td><td>Ready. Waiting for the admin.</td><td>Employee, admin</td></tr>
+    <tr><td><span class="pill g">published</span></td><td>Live in the catalog, can be bought.</td><td>Admin only</td></tr>
+    <tr><td><span class="pill r">archived</span></td><td>Hidden from the catalog. Students who own it keep access.</td><td>Admin only</td></tr>
+  </table>
+</section>
+
+<section>
+  <h3>Add a lesson: paste a YouTube link (recommended)</h3>
+  <ol class="steps">
+    <li>On YouTube, upload the video with visibility <b>Unlisted</b> (not Private) and leave <b>Allow embedding</b> on.</li>
+    <li>Copy its link. Normal, <code>youtu.be</code> and Shorts links all work.</li>
+    <li>In the course editor click <b>Add lesson</b> and paste the link. The title, thumbnail and <b>video shape</b> are filled in automatically, and a preview appears.</li>
+    <li>Check the title, add a description if useful, tick <b>Free preview</b> if this lesson should be open to everyone, then click <b>Add lesson</b>.</li>
+  </ol>
+  <figure><img src="screenshots/14-add-lesson.png" /><figcaption>Adding a lesson from a YouTube link: shape detected automatically (here 16:9)</figcaption></figure>
+  <div class="box tip"><b class="t">Video shape</b>The site detects whether a video is wide (16:9), vertical (9:16, as filmed on a phone held upright), square, and so on, and plays it in exactly that shape. If detection is ever wrong, choose the right shape in <b>Video shape</b>.</div>
+</section>
+
+<section>
+  <h3>Add a lesson: upload a video file from the website</h3>
+  <p>When the admin has connected the YouTube channel (chapter 9), the <b>Upload video file</b> tab lets you drop a file straight from your computer. The site reads the real size and orientation of the file (phone rotation included), uploads it to the channel as Unlisted, and creates the lesson. Keep the window open until it finishes; big files take a few minutes.</p>
+  <figure><img src="screenshots/15-upload-tab.png" /><figcaption>Until YouTube is connected, the upload tab explains what to do instead</figcaption></figure>
+
+  <div class="eyebrow" style="margin-top:18pt">Chapter 4</div>
+  <h1>Admins: content</h1>
+  <ul>
+    <li><b>Courses</b> lists every course from everyone. Courses in <span class="pill y">review</span> also appear as an alert on the dashboard.</li>
+    <li>Open a course, check its lessons with <b>View as customer</b>, then click <b>Publish</b>. To take it down, click <b>Unpublish</b> (back to draft) or set it to <b>archived</b>.</li>
+    <li>A course that customers already own <b>cannot be deleted</b>, only archived, so nobody loses what they paid for.</li>
+  </ul>
+  <figure><img src="screenshots/12-studio-courses.png" /><figcaption>All courses with status, lessons, length, students and price</figcaption></figure>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 5</div>
+  <h1>Admins: selling</h1>
+  <h3>Access codes: selling without the Whish checkout</h3>
+  <ol class="steps">
+    <li>The customer sends you money (Whish transfer, cash, bank) and tells you which course.</li>
+    <li>Go to <b>Studio → Access codes → Create codes</b>. Pick the course and write a note so you remember who it is for (e.g. <i>"Karim, Whish ref 4471"</i>).</li>
+    <li>Leave <b>Amount received</b> empty to use the course price, or type what you actually received (for discounts). This amount is counted as revenue on the dashboard when the code is used.</li>
+    <li>Optional: <b>Expires after</b> N days. Then click <b>Generate</b>.</li>
+    <li>Click <b>WhatsApp</b> to send a ready-made message with the code and the redeem link, or <b>Copy message</b> to paste it anywhere.</li>
+  </ol>
+  <div class="two">
+    <figure><img src="screenshots/16-codes-create.png" /><figcaption>Creating a code with a note</figcaption></figure>
+    <figure><img src="screenshots/17-codes-ready.png" /><figcaption>Copy or send it on WhatsApp</figcaption></figure>
+  </div>
+  <p>The codes list shows each code's status: <span class="pill y">unused</span>, <span class="pill g">used by …</span> (with the name and time), <span class="pill r">expired</span> or <span class="pill r">revoked</span>. You can <b>revoke</b> an unused code (for example, if it was sent to the wrong person) and <b>Export CSV</b> for your accounting.</p>
+  <figure><img src="screenshots/18-codes.png" /><figcaption>All codes with their status. Bulk-create up to 200 at once for promotions.</figcaption></figure>
+</section>
+
+<section>
+  <h3>Payments (Whish)</h3>
+  <p>Every Whish checkout appears here: <span class="pill g">success</span>, <span class="pill y">pending</span> (the customer started but Whish hasn't confirmed yet) or <span class="pill r">failed</span> (cancelled or declined; no money taken).</p>
+  <figure><img src="screenshots/21-payments.png" /><figcaption>Payments, filterable by status, with export to CSV</figcaption></figure>
+  <div class="box tip"><b class="t">A customer says "I paid but the course is locked"</b>Find their payment here. If it is <b>pending</b>, click <b>Re-check</b>: the server asks Whish again and unlocks the course immediately if Whish confirms. If Whish says it failed, the money was not taken. As a goodwill fix you can always grant the course manually (chapter 6).</div>
+
+  <div class="eyebrow" style="margin-top:18pt">Chapter 6</div>
+  <h1>Admins: people</h1>
+  <p><b>Users</b> lists everyone with role, phone, number of courses, total spent, join date and last login. Search by name, email or phone. Click a person to open their card:</p>
+  <ul>
+    <li><b>Role</b>: customer → employee (can create courses) → admin (full control). Changes apply immediately.</li>
+    <li><b>Disable account</b>: signs them out everywhere and blocks sign-in (for abuse or a departed employee).</li>
+    <li><b>Reset password</b>: for someone who forgot theirs. You get a temporary password to send them.</li>
+    <li><b>Courses</b>: their progress in each course. <b>Grant</b> gives a course for free (gift, compensation). The trash icon removes access (for refunds).</li>
+  </ul>
+  <div class="two">
+    <figure><img src="screenshots/19-users.png" /><figcaption>Users list</figcaption></figure>
+    <figure><img src="screenshots/20-user-detail.png" /><figcaption>A user's card: role, access, courses and progress</figcaption></figure>
+  </div>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 7</div>
+  <h1>Admins: the dashboard</h1>
+  <p class="lead">The first page of the Studio. Pick the period at the top right (7 days, 30 days, 90 days, 1 year). Every number is compared with the period just before it.</p>
+  <figure><img src="screenshots/11-dashboard.png" /><figcaption>Alerts, key numbers, revenue per day and how students got access</figcaption></figure>
+  <table>
+    <tr><th style="width:22%">Number</th><th>What it means</th><th style="width:36%">How to use it</th></tr>
+    <tr><td>Alerts (top)</td><td>Courses waiting for approval, payments pending for over 30 minutes, unused codes</td><td>Clear these first: each one is a person waiting on you</td></tr>
+    <tr><td>Revenue</td><td>Confirmed Whish payments plus redeemed access codes</td><td>Your income trend. A drop after a price change is a signal.</td></tr>
+    <tr><td>New enrollments</td><td>Course unlocks of any kind (paid, code, free, gifted)</td><td>Overall demand</td></tr>
+    <tr><td>New customers</td><td>New accounts created</td><td>Is marketing bringing people in?</td></tr>
+    <tr><td>Active learners</td><td>People who watched something in the period</td><td>Engagement. Happy learners buy the next course.</td></tr>
+    <tr><td>Visitor → buyer</td><td>Share of course-page visitors who bought</td><td>Low? Improve the description, add a free preview, or test the price.</td></tr>
+  </table>
+</section>
+
+<section>
+  <figure><img src="screenshots/11b-dashboard-courses.png" /><figcaption>Course performance table and the "where students stop" chart</figcaption></figure>
+  <h3>Course performance</h3>
+  <p>One row per course: visitors, new students, conversion, revenue, <b>average completion</b> (how much of the course students actually watch) and rating.</p>
+  <h3>Where students stop</h3>
+  <p>For the chosen course, the share of students who finished each lesson. A sharp drop between two lessons means the earlier one lost people: it may be too long, too hard or not what the title promised.</p>
+  <div class="box tip"><b class="t">Turning numbers into decisions</b>
+    <ul style="margin:4pt 0 0">
+      <li><b>Many visitors, few buyers</b> → strengthen the subtitle and description, add or improve a free preview lesson, try a lower launch price for a month.</li>
+      <li><b>Good sales, low completion</b> → split long lessons into 5–10 minute parts, and re-record the lesson where the big drop happens.</li>
+      <li><b>Highest rating + highest completion</b> → make a follow-up course on the same topic, and offer it to those students with access codes at a discount.</li>
+      <li><b>Most sales through codes</b> → customers prefer transfers or cash: speed up your Whish merchant onboarding, or keep codes as the main channel.</li>
+      <li><b>Many pending payments</b> → people drop out at the checkout step. Ask a few of them what happened.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 8</div>
+  <h1>Recording &amp; uploading videos</h1>
+  <table>
+    <tr><th style="width:30%">Do</th><th>Why</th></tr>
+    <tr><td>Hold the phone <b>horizontally</b> for screen-style teaching; <b>vertically</b> for talking-head or hands-on close-ups</td><td>Both look right on the site. Just stay consistent within a course.</td></tr>
+    <tr><td>Record in 1080p, with a clip-on microphone</td><td>Viewers forgive average video, not bad sound</td></tr>
+    <tr><td>Keep lessons 5–12 minutes</td><td>Shorter lessons get finished. Check "where students stop".</td></tr>
+    <tr><td>Upload as <b>Unlisted</b>, embedding on</td><td>Private videos cannot play on the site. Public ones appear in YouTube search.</td></tr>
+    <tr><td>Put one great lesson as <b>Free preview</b></td><td>The best sales tool you have</td></tr>
+    <tr><td>Give each lesson a clear, specific title</td><td>"Lighting a face with one lamp" beats "Lesson 4"</td></tr>
+  </table>
+  <div class="box warn"><b class="t">About video protection</b>Lessons only play for people who own the course, and the moving email watermark discourages screen recording. But YouTube Unlisted is free hosting, not a vault: a determined person could find a video's YouTube link. If you ever need stronger protection, the platform can switch to a paid private video host (around $1/month at this size) without changing how you work.</div>
+
+  <div class="eyebrow" style="margin-top:18pt">Chapter 9</div>
+  <h1>Settings &amp; activity log</h1>
+  <ul>
+    <li><b>Whish payments</b> shows the mode: <span class="pill y">mock</span> (simulator, no money), <span class="pill y">sandbox</span> (Whish test) or <span class="pill g">production</span> (live). The mode and Whish keys are set on the server by whoever manages hosting. Keys never appear in the browser.</li>
+    <li><b>YouTube</b>: click <b>Connect YouTube channel</b> and sign in with the Google account that owns the channel, to enable file uploads from the Studio.</li>
+    <li><b>Activity log</b>: who created, edited, published, generated codes, changed roles or re-checked payments, and when.</li>
+  </ul>
+  <div class="two">
+    <figure><img src="screenshots/22-settings.png" /><figcaption>Settings</figcaption></figure>
+    <figure><img src="screenshots/23-audit.png" /><figcaption>Activity log</figcaption></figure>
+  </div>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 10</div>
+  <h1>Routines &amp; troubleshooting</h1>
+  <h3>Daily (5 minutes)</h3>
+  <ul><li>Open the dashboard and clear the alerts: approve courses in review, re-check pending payments.</li><li>Send access codes to customers who paid by transfer or cash.</li></ul>
+  <h3>Weekly (20 minutes)</h3>
+  <ul><li>Compare revenue and conversion with last week. Read new reviews.</li><li>Check "where students stop" for your best seller, and fix the weakest lesson.</li><li>Export payments and codes to CSV for your records.</li></ul>
+  <h3>Monthly</h3>
+  <ul><li>Revoke old unused codes you no longer intend to honour.</li><li>Review who is employee or admin. Disable accounts of people who left.</li><li>Check that backups are arriving (ask whoever hosts the site).</li></ul>
+
+  <h3>Common questions</h3>
+  <table>
+    <tr><th style="width:36%">Problem</th><th>What to do</th></tr>
+    <tr><td>"The video doesn't play"</td><td>On YouTube, make sure the video is <b>Unlisted</b> (not Private) and embedding is allowed. The Studio warns you when embedding is off.</td></tr>
+    <tr><td>A vertical video looks wide (or the reverse)</td><td>Edit the lesson and choose the right <b>Video shape</b>.</td></tr>
+    <tr><td>"My code says already used"</td><td>Look it up in Access codes. It shows who used it and when. If it was a mistake, grant the course to the right person from Users.</td></tr>
+    <tr><td>"I paid but it is still locked"</td><td>Payments → find it → Re-check. Or grant the course manually.</td></tr>
+    <tr><td>Customer forgot their password</td><td>Users → open the person → <b>Reset password</b>. Copy the message with the temporary password, send it (e.g. WhatsApp), and ask them to change it in <b>Account</b> after signing in.</td></tr>
+    <tr><td>"Too many attempts"</td><td>A security limit after 10 failed tries. Wait 15 minutes.</td></tr>
+    <tr><td>An employee can't publish</td><td>By design. They set the course to <b>review</b>, and an admin publishes.</td></tr>
+  </table>
+</section>
+
+<section class="chapter">
+  <div class="eyebrow">Chapter 11</div>
+  <h1>Running costs &amp; safety</h1>
+  <table>
+    <tr><th>Item</th><th>Typical choice</th><th style="width:22%">Approx. per year</th></tr>
+    <tr><td>Server (runs the website and database)</td><td>Small cloud server (e.g. Hetzner or DigitalOcean)</td><td>$50 – $75</td></tr>
+    <tr><td>Domain name</td><td>e.g. youracademy.com</td><td>$10 – $15</td></tr>
+    <tr><td>Video hosting</td><td>YouTube (Unlisted)</td><td>$0</td></tr>
+    <tr><td>HTTPS certificate</td><td>Automatic (Let's Encrypt)</td><td>$0</td></tr>
+    <tr><td>Off-site backups</td><td>Free tier of Cloudflare R2 / Backblaze B2</td><td>$0</td></tr>
+    <tr><td colspan="2"><b>Total</b></td><td><b>≈ $75 – $100</b></td></tr>
+  </table>
+  <p class="muted" style="font-size:9pt">Prices are approximate. Check the providers' current pricing. Whish charges its own transaction fees per payment.</p>
+  <h3>What protects you and your customers</h3>
+  <ul>
+    <li>Passwords are stored scrambled (bcrypt), never in readable form. Repeated wrong logins are slowed down.</li>
+    <li>The whole site runs on HTTPS. Sign-in cookies cannot be read by scripts.</li>
+    <li>Prices always come from the server, and a course unlocks only after our server confirms the payment with Whish, exactly once.</li>
+    <li>Each access code can be used once, even if two people try at the same moment.</li>
+    <li>Every Studio and admin action is permission-checked on the server and written to the activity log.</li>
+    <li>The database is backed up every night, with 30 days kept on the server and optional copies off-site.</li>
+  </ul>
+  <div class="box"><b class="t">For whoever manages hosting</b>Setup, configuration (Whish keys, YouTube connection), deployment, backups and restore are documented step by step in <code>README.md</code> in the project folder.</div>
+</section>
+
+</body>
+</html>
