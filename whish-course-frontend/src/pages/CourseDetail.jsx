@@ -8,6 +8,7 @@ import { useToast } from '../lib/toast';
 import { clock, date, duration, money } from '../lib/format';
 import { PageLoader, Stars, Empty } from '../components/ui';
 import { t } from '../lib/i18n';
+import GuestDetails from '../components/GuestDetails';
 
 export function LessonList({ slug, lessons, activeId }) {
   const nav = useNavigate();
@@ -64,9 +65,11 @@ export default function CourseDetail() {
     if (data?.course.id) api.post(`/courses/${data.course.id}/view`).catch(() => {});
   }, [data?.course.id]);
 
-  const requireLogin = () => {
+  // Not signed in: ask for name/email (no password) instead of sending people to a sign-up page
+  const [guestFor, setGuestFor] = useState(null);
+  const requireLogin = (action) => {
     if (user) return false;
-    nav(`/login?next=/courses/${slug}`);
+    setGuestFor(() => action);
     return true;
   };
   const checkout = useMutation({
@@ -147,11 +150,11 @@ export default function CourseDetail() {
                 <>
                   <div className="price">{money(course.price)}</div>
                   {course.price === 0 ? (
-                    <button className="btn primary lg block" disabled={enrollFree.isPending} onClick={() => !requireLogin() && enrollFree.mutate()}>{t('Enroll for free')}</button>
+                    <button className="btn primary lg block" disabled={enrollFree.isPending} onClick={() => !requireLogin(() => enrollFree.mutate()) && enrollFree.mutate()}>{t('Enroll for free')}</button>
                   ) : (
                     checkoutEnabled ? (
                       <>
-                        <button className="btn primary lg block" disabled={checkout.isPending} onClick={() => !requireLogin() && checkout.mutate()}>
+                        <button className="btn primary lg block" disabled={checkout.isPending} onClick={() => !requireLogin(() => checkout.mutate()) && checkout.mutate()}>
                           {checkout.isPending ? t('Opening Whish…') : t('Pay with Whish')}
                         </button>
                         <Link to={`/redeem?course=${slug}`} className="btn block"><Ticket size={16} /> {t('I have an access code')}</Link>
@@ -176,6 +179,7 @@ export default function CourseDetail() {
           </aside>
         </div>
       </div>
+      {guestFor && <GuestDetails onClose={() => setGuestFor(null)} onDone={() => { const run = guestFor; setGuestFor(null); run(); }} />}
     </>
   );
 }

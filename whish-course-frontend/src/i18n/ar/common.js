@@ -52,4 +52,15 @@ export default {
   // App.jsx
   'Page not found': 'الصفحة غير موجودة',
   'Go home': 'العودة إلى الرئيسية',
+  "Video player": "مشغّل الفيديو",
+  "Replay": "إعادة التشغيل",
+  "Play": "تشغيل",
+  "Pause": "إيقاف مؤقت",
+  "Seek": "التقدّم في الفيديو",
+  "Mute": "كتم الصوت",
+  "Unmute": "تشغيل الصوت",
+  "Volume": "مستوى الصوت",
+  "Playback speed": "سرعة التشغيل",
+  "Full screen": "ملء الشاشة",
+  "Exit full screen": "الخروج من ملء الشاشة",
 };

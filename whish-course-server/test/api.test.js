@@ -170,6 +170,66 @@ test('image uploads must really be images', async () => {
   assert.equal(await send(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])), 201);
 });
 
+test('a customer account works on at most 2 devices; the oldest is signed out', async () => {
+  const phone = client(), laptop = client(), friend = client();
+  assert.equal((await phone('POST', '/api/auth/register', { name: 'Dev', email: 'dev@t.local', password: 'password123', marketingOptIn: true })).status, 201);
+  assert.equal((await laptop('POST', '/api/auth/login', { email: 'dev@t.local', password: 'password123' })).status, 200);
+  assert.ok((await phone('GET', '/api/auth/me')).body.user, 'phone still signed in with 2 devices');
+  assert.equal((await friend('POST', '/api/auth/login', { email: 'dev@t.local', password: 'password123' })).status, 200);
+  assert.equal((await phone('GET', '/api/auth/me')).body.user, null, 'oldest device signed out');
+  assert.ok((await laptop('GET', '/api/auth/me')).body.user);
+  const list = await laptop('GET', '/api/auth/sessions');
+  assert.equal(list.body.sessions.length, 2);
+  assert.equal(list.body.maxDevices, 2);
+  // sign the friend's device out from the laptop
+  const other = list.body.sessions.find((s) => !s.current);
+  assert.equal((await laptop('DELETE', `/api/auth/sessions/${other.id}`)).status, 200);
+  assert.equal((await friend('GET', '/api/auth/me')).body.user, null);
+  // logout removes the device
+  await laptop('POST', '/api/auth/logout');
+  assert.equal(db().prepare("SELECT COUNT(*) n FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = 'dev@t.local'").get().n, 0);
+});
+
+test('staff accounts are not device-limited; admin can sign a user out everywhere', async () => {
+  const extra = [client(), client(), client()];
+  for (const c of extra) assert.equal((await c('POST', '/api/auth/login', { email: 'emp@t.local', password: 'Emp1234567!' })).status, 200);
+  assert.ok((await emp('GET', '/api/auth/me')).body.user, 'employee keeps all devices');
+  const users = await admin('GET', '/api/admin/users?q=emp@t.local');
+  const id = users.body.users[0].id;
+  assert.ok(users.body.users[0].devices >= 4);
+  assert.equal((await admin('POST', `/api/admin/users/${id}/sessions/reset`)).status, 200);
+  assert.equal((await extra[0]('GET', '/api/auth/me')).body.user, null);
+  assert.equal((await emp('POST', '/api/auth/login', { email: 'emp@t.local', password: 'Emp1234567!' })).status, 200);
+});
+
+test('buying without signing up: details only, then set a password later', async () => {
+  const g = client();
+  const res = await g('POST', '/api/auth/guest', { name: 'Guest Buyer', email: 'guest@t.local', phone: '+961 70 000 000', marketingOptIn: true });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.user.hasPassword, false);
+  assert.equal(res.body.user.marketingOptIn, true);
+  // signed in right away: can redeem a code
+  const code = (await admin('POST', '/api/admin/codes', { courseId, count: 1 })).body.codes[0];
+  assert.equal((await g('POST', '/api/codes/redeem', { code })).status, 200);
+  // nobody can take over the email: neither as a new guest nor by password
+  assert.equal((await client()('POST', '/api/auth/guest', { name: 'Thief', email: 'guest@t.local' })).status, 409);
+  assert.equal((await client()('POST', '/api/auth/guest', { name: 'Thief', email: 'alice@t.local' })).status, 409);
+  const noPw = await client()('POST', '/api/auth/login', { email: 'guest@t.local', password: 'anything-123' });
+  assert.equal(noPw.status, 401);
+  assert.match(noPw.body.error, /no password yet/);
+  // set a password without a current one, then sign in elsewhere
+  assert.equal((await g('PATCH', '/api/auth/me', { newPassword: 'newpassword1' })).status, 200);
+  const other = client();
+  assert.equal((await other('POST', '/api/auth/login', { email: 'guest@t.local', password: 'newpassword1' })).status, 200);
+  // once a password exists, changing it requires the current one
+  assert.equal((await g('PATCH', '/api/auth/me', { newPassword: 'another-pass1' })).status, 400);
+  // admin sees consent and can filter people who agreed to news
+  const opted = await admin('GET', '/api/admin/users?optIn=1');
+  assert.ok(opted.body.users.some((u) => u.email === 'guest@t.local' && u.signupMethod === 'guest'));
+  // unsubscribe
+  assert.equal((await other('PATCH', '/api/auth/me', { marketingOptIn: false })).body.user.marketingOptIn, false);
+});
+
 test('deactivated users are signed out immediately', async () => {
   const users = (await admin('GET', '/api/admin/users?q=bob')).body.users;
   await admin('PATCH', `/api/admin/users/${users[0].id}`, { isActive: false });

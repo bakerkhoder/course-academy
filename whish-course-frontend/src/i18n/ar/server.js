@@ -107,4 +107,8 @@ export default {
   'Invalid string: must match pattern {pattern}': 'الصيغة غير صحيحة',
   'Invalid input: expected {expected}, received {received}': 'قيمة غير صالحة: المتوقع {expected}',
   'Invalid input: expected {value}': 'قيمة غير صالحة: المتوقع {value}',
+  "This email already has an account. Please sign in with your password.": "هذا البريد الإلكتروني مرتبط بحساب. يرجى تسجيل الدخول بكلمة المرور.",
+  "This email was already used to buy a course. Continue on the device you used then, or ask us to send you a password.": "سبق استخدام هذا البريد الإلكتروني لشراء دورة. تابع من الجهاز الذي استخدمته حينها، أو اطلب منا إرسال كلمة مرور لك.",
+  "This account has no password yet. Continue on the device you bought on and set one in Account, or ask us to send you a password.": "لا توجد كلمة مرور لهذا الحساب بعد. تابع من الجهاز الذي اشتريت منه وعيّن كلمة مرور من صفحة الحساب، أو اطلب منا إرسال كلمة مرور لك.",
+  "Device not found": "الجهاز غير موجود",
 };

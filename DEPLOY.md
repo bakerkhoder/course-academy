@@ -182,6 +182,7 @@ ls ~/backups
 Then **⚙ → Download file** in the SSH window, and enter e.g. `/home/YOUR_USER/backups/app-2027-01-05-10-30.db`. The copy is a consistent snapshot, safe to take while customers are using the site.
 
 ### Updating later
+**Automatic:** once [docs/CI-CD.md](docs/CI-CD.md) is set up, merging into `main` on GitHub tests and deploys by itself (with a backup and automatic rollback). By hand:
 ```bash
 cd /opt/academy && git pull && docker compose up -d --build
 ```

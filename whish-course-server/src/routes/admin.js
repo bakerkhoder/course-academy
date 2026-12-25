@@ -17,7 +17,7 @@ r.use(requireRole('admin'));
 /* ---------------- users ---------------- */
 
 r.get('/users', (req, res) => {
-  const q = parse(z.object({ q: z.string().max(100).optional(), role: z.enum(['customer', 'employee', 'admin']).optional() }), req.query);
+  const q = parse(z.object({ q: z.string().max(100).optional(), role: z.enum(['customer', 'employee', 'admin']).optional(), optIn: z.enum(['1']).optional() }), req.query);
   const where = ['1=1'];
   const args = [];
   if (q.q) {
@@ -28,17 +28,23 @@ r.get('/users', (req, res) => {
     where.push('u.role = ?');
     args.push(q.role);
   }
+  // People who agreed to receive news about other courses
+  if (q.optIn) where.push('u.marketing_opt_in = 1');
   const rows = db()
     .prepare(
       `SELECT u.*,
          (SELECT COUNT(*) FROM enrollments e WHERE e.user_id = u.id) AS courses,
+         (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id) AS devices,
          (SELECT COALESCE(SUM(amount_cents),0) FROM payments p WHERE p.user_id = u.id AND p.status='success')
            + (SELECT COALESCE(SUM(amount_cents),0) FROM access_codes a WHERE a.redeemed_by = u.id) AS spent_cents
        FROM users u WHERE ${where.join(' AND ')} ORDER BY u.created_at DESC LIMIT 500`,
     )
     .all(...args);
   res.json({
-    users: rows.map((u) => ({ ...publicUser(u), isActive: Boolean(u.is_active), lastLoginAt: u.last_login_at, courses: u.courses, spent: u.spent_cents / 100 })),
+    users: rows.map((u) => ({
+      ...publicUser(u), isActive: Boolean(u.is_active), lastLoginAt: u.last_login_at, courses: u.courses, spent: u.spent_cents / 100,
+      devices: u.devices, signupMethod: u.signup_method, marketingOptInAt: u.marketing_opt_in_at,
+    })),
   });
 });
 
@@ -53,7 +59,12 @@ r.get('/users/:id', (req, res) => {
        FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.user_id = ? ORDER BY e.created_at DESC`,
     )
     .all(u.id);
-  res.json({ user: { ...publicUser(u), isActive: Boolean(u.is_active), lastLoginAt: u.last_login_at }, enrollments });
+  const sessions = db().prepare('SELECT id, device, created_at, last_seen_at FROM sessions WHERE user_id = ? ORDER BY last_seen_at DESC').all(u.id)
+    .map((x) => ({ id: x.id, device: x.device, signedInAt: x.created_at, lastSeenAt: x.last_seen_at }));
+  res.json({
+    user: { ...publicUser(u), isActive: Boolean(u.is_active), lastLoginAt: u.last_login_at, signupMethod: u.signup_method, marketingOptInAt: u.marketing_opt_in_at },
+    enrollments, sessions, maxDevices: u.role === 'customer' ? config.maxDevices : null,
+  });
 });
 
 r.patch('/users/:id', (req, res) => {
@@ -65,6 +76,7 @@ r.patch('/users/:id', (req, res) => {
   db()
     .prepare('UPDATE users SET role = COALESCE(?, role), is_active = COALESCE(?, is_active), token_version = token_version + 1 WHERE id = ?')
     .run(b.role ?? null, b.isActive === undefined ? null : b.isActive ? 1 : 0, id);
+    db().prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
   audit(req, 'user.update', 'user', id, { email: u.email, ...b });
   res.json({ ok: true });
 });
@@ -75,8 +87,18 @@ r.post('/users/:id/reset-password', async (req, res) => {
   if (!u) throw notFound();
   const temp = crypto.randomBytes(9).toString('base64url'); // 12 characters
   db().prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?').run(await hashPassword(temp), u.id);
+  db().prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
   audit(req, 'user.reset-password', 'user', u.id, { email: u.email });
   res.json({ password: temp });
+});
+
+/** Signs the person out on every device (e.g. they suspect their account is shared). */
+r.post('/users/:id/sessions/reset', (req, res) => {
+  const u = db().prepare('SELECT id, email FROM users WHERE id = ?').get(parse(idParam, req.params.id));
+  if (!u) throw notFound();
+  const n = db().prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id).changes;
+  audit(req, 'user.signout-all', 'user', u.id, { email: u.email, devices: n });
+  res.json({ ok: true, devices: n });
 });
 
 r.post('/enrollments', (req, res) => {

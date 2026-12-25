@@ -58,7 +58,7 @@ export default function Learn() {
               </div>
             </div>
           ) : (
-            <VideoPlayer lesson={lesson.data.lesson} watermark={user?.email} onProgress={onProgress} />
+            <VideoPlayer key={lesson.data.lesson.id} lesson={lesson.data.lesson} watermark={user?.email} onProgress={onProgress} />
           )}
           <div className="row spread wrap">
             <div>

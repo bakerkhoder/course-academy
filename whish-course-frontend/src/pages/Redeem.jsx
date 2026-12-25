@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ticket, PartyPopper } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { t } from '../lib/i18n';
+import GuestDetails from '../components/GuestDetails';
 
 export default function Redeem() {
   const { user } = useAuth();
-  const nav = useNavigate();
   const qc = useQueryClient();
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [askDetails, setAskDetails] = useState(false);
   const [params] = useSearchParams();
   const slug = params.get('course');
   const course = useQuery({ queryKey: ['course', slug], queryFn: () => api.get(`/courses/${slug}`), enabled: Boolean(slug), retry: false });
@@ -24,7 +25,11 @@ export default function Redeem() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!user) return nav('/login?next=/redeem');
+    if (!user) return setAskDetails(true);
+    redeem();
+  };
+
+  const redeem = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -63,12 +68,13 @@ export default function Redeem() {
             <p className="muted" style={{ margin: 0 }}>{t('Enter the code you received after your payment. Each code works once.')}</p>
             <input className="input mono" style={{ height: 58, fontSize: '1.4rem', textAlign: 'center', letterSpacing: '0.15em' }} dir="ltr" placeholder="XXXX-XXXX-XXXX" value={code} onChange={(e) => onChange(e.target.value)} aria-label={t('Access code')} autoComplete="off" />
             {error && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px', justifyContent: 'center' }}>{error}</div>}
-            <button className="btn primary lg block" disabled={busy || code.length < 14}>{!user ? t('Sign in to redeem') : busy ? t('Checking…') : t('Unlock course')}</button>
+            <button className="btn primary lg block" disabled={busy || code.length < 14}>{busy ? t('Checking…') : t('Unlock course')}</button>
             <p className="small faint" style={{ margin: 0 }}>{t('No code yet? Send your payment (Whish transfer, cash…) to the academy and you will receive a code for your course.')}</p>
-            {!user && <p className="small muted" style={{ margin: 0 }}>{t('You need an account so the course is saved to it.')} <Link to="/register?next=/redeem" className="grad-text"><b>{t('Create one')}</b></Link></p>}
+            {!user && <p className="small muted" style={{ margin: 0 }}>{t('Already have an account?')} <Link to={`/login?next=${encodeURIComponent('/redeem' + (slug ? `?course=${slug}` : ''))}`} className="grad-text"><b>{t('Sign in')}</b></Link></p>}
           </form>
         )}
       </div>
+      {askDetails && <GuestDetails onClose={() => setAskDetails(false)} onDone={() => { setAskDetails(false); redeem(); }} />}
     </div>
   );
 }
