@@ -7,7 +7,8 @@
     "seed": "npm --prefix whish-course-server run seed -- --reset",
     "test": "npm --prefix whish-course-server test",
     "build": "npm --prefix whish-course-frontend run build",
-    "guide:pdf": "node scripts/build-guide.mjs"
+    "guide:pdf": "node scripts/build-guide.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "type": "module"
 }

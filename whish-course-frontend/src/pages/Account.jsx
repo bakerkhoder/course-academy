@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
 import { api } from '../lib/api';
 import { Field } from '../components/ui';
+import { t } from '../lib/i18n';
 
 export default function Account() {
   const { user, setUser } = useAuth();
@@ -19,7 +20,7 @@ export default function Account() {
       const r = await api.patch('/auth/me', body);
       setUser(r.user);
       setForm((f) => ({ ...f, currentPassword: '', newPassword: '' }));
-      toast(form.newPassword ? 'Saved. Other devices were signed out.' : 'Profile saved');
+      toast(form.newPassword ? t('Saved. Other devices were signed out.') : t('Profile saved'));
     } catch (err) {
       setErrors(err.fields || {});
       toast(err.message, 'bad');
@@ -27,16 +28,16 @@ export default function Account() {
   };
   return (
     <div className="container section" style={{ maxWidth: 640 }}>
-      <h1 style={{ fontSize: '2rem' }}>Account</h1>
+      <h1 style={{ fontSize: '2rem' }}>{t('Account')}</h1>
       <form className="card stack" onSubmit={submit}>
-        <Field label="Email" hint="Contact the admin to change your email"><input className="input" value={user.email} disabled /></Field>
-        <Field label="Name" error={errors.name}><input className="input" value={form.name} onChange={set('name')} /></Field>
-        <Field label="Phone" error={errors.phone}><input className="input" value={form.phone} onChange={set('phone')} /></Field>
+        <Field label={t('Email')} hint={t('Contact the admin to change your email')}><input className="input" dir="ltr" value={user.email} disabled /></Field>
+        <Field label={t('Name')} error={errors.name}><input className="input" dir="auto" value={form.name} onChange={set('name')} /></Field>
+        <Field label={t('Phone')} error={errors.phone}><input className="input" dir="ltr" type="tel" value={form.phone} onChange={set('phone')} /></Field>
         <hr className="divider" />
-        <b>Change password</b>
-        <Field label="Current password" error={errors.currentPassword}><input className="input" type="password" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} /></Field>
-        <Field label="New password" error={errors.newPassword} hint="Leave empty to keep your current password"><input className="input" type="password" autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} /></Field>
-        <button className="btn primary" style={{ alignSelf: 'start' }}>Save changes</button>
+        <b>{t('Change password')}</b>
+        <Field label={t('Current password')} error={errors.currentPassword}><input className="input" dir="ltr" type="password" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} /></Field>
+        <Field label={t('New password')} error={errors.newPassword} hint={t('Leave empty to keep your current password')}><input className="input" dir="ltr" type="password" autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} /></Field>
+        <button className="btn primary" style={{ alignSelf: 'start' }}>{t('Save changes')}</button>
       </form>
     </div>
   );

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../lib/auth';
 import { Field } from '../components/ui';
 import { Logo } from '../components/Layout';
+import { t } from '../lib/i18n';
 
 // Only allow redirects within this site
 const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
@@ -43,13 +44,13 @@ export function Login() {
     }
   };
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to continue learning.">
+    <AuthShell title={t('Welcome back')} subtitle={t('Sign in to continue learning.')}>
       <form className="stack" onSubmit={submit}>
-        <Field label="Email"><input className="input" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-        <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+        <Field label={t('Email')}><input className="input" dir="ltr" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label={t('Password')}><input className="input" dir="ltr" type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
         {error && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px' }}>{error}</div>}
-        <button className="btn primary lg block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>New here? <Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next'))}` : ''}`} className="grad-text"><b>Create an account</b></Link></p>
+        <button className="btn primary lg block" disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}</button>
+        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>{t('New here?')} <Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next'))}` : ''}`} className="grad-text"><b>{t('Create an account')}</b></Link></p>
       </form>
     </AuthShell>
   );
@@ -80,15 +81,15 @@ export function Register() {
     }
   };
   return (
-    <AuthShell title="Create your account" subtitle="Free to join. Pay only for the courses you want.">
+    <AuthShell title={t('Create your account')} subtitle={t('Free to join. Pay only for the courses you want.')}>
       <form className="stack" onSubmit={submit}>
-        <Field label="Full name" error={errors.name}><input className="input" autoComplete="name" required value={form.name} onChange={set('name')} /></Field>
-        <Field label="Email" error={errors.email}><input className="input" type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></Field>
-        <Field label="Phone (optional)" hint="Helps us reach you about Whish payments" error={errors.phone}><input className="input" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
-        <Field label="Password" hint="At least 8 characters" error={errors.password}><input className="input" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} /></Field>
+        <Field label={t('Full name')} error={errors.name}><input className="input" autoComplete="name" required value={form.name} onChange={set('name')} /></Field>
+        <Field label={t('Email')} error={errors.email}><input className="input" dir="ltr" type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></Field>
+        <Field label={t('Phone (optional)')} hint={t('Helps us reach you about Whish payments')} error={errors.phone}><input className="input" dir="ltr" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
+        <Field label={t('Password')} hint={t('At least 8 characters')} error={errors.password}><input className="input" dir="ltr" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} /></Field>
         {error && !Object.keys(errors).length && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px' }}>{error}</div>}
-        <button className="btn primary lg block" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
-        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Already have an account? <Link to="/login" className="grad-text"><b>Sign in</b></Link></p>
+        <button className="btn primary lg block" disabled={busy}>{busy ? t('Creating…') : t('Create account')}</button>
+        <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>{t('Already have an account?')} <Link to="/login" className="grad-text"><b>{t('Sign in')}</b></Link></p>
       </form>
     </AuthShell>
   );

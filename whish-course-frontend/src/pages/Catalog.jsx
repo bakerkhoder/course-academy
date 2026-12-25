@@ -5,6 +5,7 @@ import { Search, SearchX } from 'lucide-react';
 import { api } from '../lib/api';
 import CourseCard from '../components/CourseCard';
 import { Empty } from '../components/ui';
+import { t } from '../lib/i18n';
 
 export default function Catalog() {
   const [params, setParams] = useSearchParams();
@@ -24,16 +25,16 @@ export default function Catalog() {
 
   return (
     <div className="container section">
-      <div className="section-head"><div><h1 style={{ fontSize: '2.4rem' }}>All courses</h1><p>Learn at your own pace, on any device.</p></div></div>
+      <div className="section-head"><div><h1 style={{ fontSize: '2.4rem' }}>{t('All courses')}</h1><p>{t('Learn at your own pace, on any device.')}</p></div></div>
       <div className="filters">
         <div className="search">
           <Search size={18} />
-          <input className="input" placeholder="Search courses…" value={q} onChange={(e) => set('q', e.target.value)} aria-label="Search courses" />
+          <input className="input" placeholder={t('Search courses…')} value={q} onChange={(e) => set('q', e.target.value)} aria-label={t('Search courses')} />
         </div>
         <div className="chips">
-          <button className={`chip ${!category ? 'on' : ''}`} onClick={() => set('category', '')}>All</button>
+          <button className={`chip ${!category ? 'on' : ''}`} onClick={() => set('category', '')}>{t('All')}</button>
           {(data?.categories ?? []).map((c) => (
-            <button key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => set('category', c)}>{c}</button>
+            <button key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => set('category', c)} dir="auto">{c}</button>
           ))}
         </div>
       </div>
@@ -42,7 +43,7 @@ export default function Catalog() {
       ) : data.courses.length ? (
         <div className="grid-cards">{data.courses.map((c) => <CourseCard key={c.id} course={c} />)}</div>
       ) : (
-        <Empty icon={<SearchX />} title="No courses found"><p>Try a different search or category.</p></Empty>
+        <Empty icon={<SearchX />} title={t('No courses found')}><p>{t('Try a different search or category.')}</p></Empty>
       )}
     </div>
   );

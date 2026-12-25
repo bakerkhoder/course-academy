@@ -64,6 +64,14 @@ npm run create-admin -- you@yourdomain.com "Your Name" "a-long-strong-password"
 Remove all demo data (a backup is written first): `npm run clear-data -- --yes`.
 How to open the database, its tables and relationships: [docs/DATABASE.md](docs/DATABASE.md).
 
+## Languages (English / Arabic)
+
+The whole site — customer pages, Studio and server messages — is available in **English and Arabic** with a full right-to-left layout. Visitors switch with the **EN / ع** button in the top bar; the choice is remembered, and Arabic-language browsers start in Arabic.
+
+- Translations live in `whish-course-frontend/src/i18n/ar/*.js`. The English text is the key: in code write `t('Browse courses')`, then add `'Browse courses': 'تصفح الدورات'` to a dictionary file.
+- `npm run i18n:check` lists any text that has no Arabic yet (run it after adding UI text).
+- Course titles, descriptions and lessons are shown exactly as you write them, so write them in the language your students read (Arabic text displays right-to-left automatically).
+
 ## Payments
 
 ### Whish

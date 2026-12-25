@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { PageLoader } from '../components/ui';
 import VideoPlayer from '../components/VideoPlayer';
 import { LessonList } from './CourseDetail';
+import { t } from '../lib/i18n';
 
 export default function Learn() {
   const { slug, lessonId } = useParams();
@@ -44,16 +45,16 @@ export default function Learn() {
     <div className="container">
       <div className="learn-grid">
         <div className="stack">
-          <Link to={`/courses/${slug}`} className="row muted small"><ArrowLeft size={16} /> {c.title}</Link>
+          <Link to={`/courses/${slug}`} className="row muted small"><ArrowLeft size={16} className="flip-rtl" /> <span dir="auto">{c.title}</span></Link>
           {lesson.isLoading ? (
             <div className="skeleton" style={{ aspectRatio: '16/9' }} />
           ) : lesson.error ? (
             <div className="card locked-stage">
               <div className="stack" style={{ alignItems: 'center' }}>
                 <Lock size={36} className="muted" />
-                <h2>{lesson.error.status === 401 ? 'Sign in to keep watching' : 'This lesson is locked'}</h2>
+                <h2>{lesson.error.status === 401 ? t('Sign in to keep watching') : t('This lesson is locked')}</h2>
                 <p className="muted">{lesson.error.message}</p>
-                {lesson.error.status === 401 ? <Link className="btn primary" to={`/login?next=/learn/${slug}/${current}`}>Sign in</Link> : <Link className="btn primary" to={`/courses/${slug}`}>Get this course</Link>}
+                {lesson.error.status === 401 ? <Link className="btn primary" to={`/login?next=/learn/${slug}/${current}`}>{t('Sign in')}</Link> : <Link className="btn primary" to={`/courses/${slug}`}>{t('Get this course')}</Link>}
               </div>
             </div>
           ) : (
@@ -61,27 +62,27 @@ export default function Learn() {
           )}
           <div className="row spread wrap">
             <div>
-              <h2 style={{ margin: 0 }}>{lessons[idx]?.title}</h2>
-              <span className="muted small">Lesson {idx + 1} of {lessons.length}</span>
+              <h2 style={{ margin: 0 }} dir="auto">{lessons[idx]?.title}</h2>
+              <span className="muted small">{t('Lesson {i} of {n}', { i: idx + 1, n: lessons.length })}</span>
             </div>
             <div className="row wrap">
-              <button className="btn" disabled={!prev} onClick={() => nav(`/learn/${slug}/${prev.id}`)}><ChevronLeft size={16} /> Previous</button>
+              <button className="btn" disabled={!prev} onClick={() => nav(`/learn/${slug}/${prev.id}`)}><ChevronLeft size={16} className="flip-rtl" /> {t('Previous')}</button>
               {course.data.canWatch && !lesson.data?.lesson.completed && lesson.data && (
-                <button className="btn" onClick={() => onProgress({ positionSeconds: 0, completed: true })}>Mark complete</button>
+                <button className="btn" onClick={() => onProgress({ positionSeconds: 0, completed: true })}>{t('Mark complete')}</button>
               )}
-              <button className="btn primary" disabled={!next} onClick={() => nav(`/learn/${slug}/${next.id}`)}>Next <ChevronRight size={16} /></button>
+              <button className="btn primary" disabled={!next} onClick={() => nav(`/learn/${slug}/${next.id}`)}>{t('Next')} <ChevronRight size={16} className="flip-rtl" /></button>
             </div>
           </div>
-          {lesson.data?.lesson.description && <p className="prose">{lesson.data.lesson.description}</p>}
+          {lesson.data?.lesson.description && <p className="prose" dir="auto">{lesson.data.lesson.description}</p>}
           {!course.data.canWatch && (
             <div className="card row wrap spread">
-              <span>You are watching a free preview. Unlock all {lessons.length} lessons.</span>
-              <Link className="btn primary" to={`/courses/${slug}`}>Get full course</Link>
+              <span>{t('You are watching a free preview. Unlock all {n} lessons.', { n: lessons.length })}</span>
+              <Link className="btn primary" to={`/courses/${slug}`}>{t('Get full course')}</Link>
             </div>
           )}
         </div>
         <aside className="learn-side">
-          <h3 style={{ margin: '28px 0 12px' }}>Course content</h3>
+          <h3 style={{ margin: '28px 0 12px' }}>{t('Course content')}</h3>
           <LessonList slug={slug} lessons={lessons} activeId={current} />
         </aside>
       </div>

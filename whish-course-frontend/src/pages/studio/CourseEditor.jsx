@@ -10,6 +10,7 @@ import { probeVideoFile } from '../../lib/youtube';
 import { Field, Modal, PageLoader, StatusBadge } from '../../components/ui';
 import { VideoPreview } from '../../components/VideoPlayer';
 import CourseReviews from './CourseReviews';
+import { t } from '../../lib/i18n';
 
 const RATIOS = [['16:9', 16 / 9], ['9:16 (phone, vertical)', 9 / 16], ['4:3', 4 / 3], ['1:1 (square)', 1], ['4:5', 4 / 5], ['3:4', 3 / 4]];
 const toSec = (s) => {
@@ -21,10 +22,10 @@ const toSec = (s) => {
 
 function RatioSelect({ value, detected, onChange }) {
   return (
-    <Field label="Video shape" hint={detected ? `Detected ${ratioLabel(detected)} from the video` : 'Keeps phone videos vertical on the site'}>
+    <Field label={t('Video shape')} hint={detected ? t('Detected {ratio} from the video', { ratio: ratioLabel(detected) }) : t('Keeps phone videos vertical on the site')}>
       <select className="input" value={value ?? ''} onChange={(e) => onChange(Number(e.target.value))}>
-        {detected && !RATIOS.some(([, r]) => Math.abs(r - detected) < 0.02) && <option value={detected}>Detected ({ratioLabel(detected)})</option>}
-        {RATIOS.map(([l, r]) => <option key={l} value={r}>{l}{detected && Math.abs(r - detected) < 0.02 ? ' — detected' : ''}</option>)}
+        {detected && !RATIOS.some(([, r]) => Math.abs(r - detected) < 0.02) && <option value={detected}>{t('Detected ({ratio})', { ratio: ratioLabel(detected) })}</option>}
+        {RATIOS.map(([l, r]) => <option key={l} value={r}>{t(l)}{detected && Math.abs(r - detected) < 0.02 ? t(' — detected') : ''}</option>)}
       </select>
     </Field>
   );
@@ -53,17 +54,17 @@ function LessonModal({ courseId, lesson, ytStatus, onClose }) {
   // Look the link up as soon as it is pasted: title, thumbnail and real shape
   useEffect(() => {
     if (tab !== 'link' || form.youtubeUrl.length < 8) return;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const r = await api.get(`/studio/youtube/lookup?url=${encodeURIComponent(form.youtubeUrl)}`);
         // Problems that stop the video playing on the site (errors) vs. ones that only expose it (warnings)
         setLookErr(
-          r.privacyStatus === 'private' ? 'This video is Private on YouTube, so it cannot play on your site. In YouTube Studio set its visibility to Unlisted.'
-          : !r.embeddable ? 'Embedding is turned off for this video. In YouTube Studio → video → Show more → tick "Allow embedding".'
-          : !r.readable ? 'Cannot read this video. It may be Private, deleted, or have embedding turned off. Check it in YouTube Studio.'
+          r.privacyStatus === 'private' ? t('This video is Private on YouTube, so it cannot play on your site. In YouTube Studio set its visibility to Unlisted.')
+          : !r.embeddable ? t('Embedding is turned off for this video. In YouTube Studio → video → Show more → tick "Allow embedding".')
+          : !r.readable ? t('Cannot read this video. It may be Private, deleted, or have embedding turned off. Check it in YouTube Studio.')
           : null,
         );
-        setLookWarn(r.privacyStatus === 'public' ? 'This video is Public: anyone can find it on YouTube for free. For paid lessons, set it to Unlisted in YouTube Studio.' : null);
+        setLookWarn(r.privacyStatus === 'public' ? t('This video is Public: anyone can find it on YouTube for free. For paid lessons, set it to Unlisted in YouTube Studio.') : null);
         // Only auto-fill when the link points to a different video than before
         if (lastLookup.current !== r.youtubeId) {
           lastLookup.current = r.youtubeId;
@@ -75,12 +76,12 @@ function LessonModal({ courseId, lesson, ytStatus, onClose }) {
         setInfo(null);
       }
     }, 450);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [form.youtubeUrl, tab]);
 
   const pickFile = async (f) => {
     if (!f) return;
-    if (!f.type.startsWith('video/')) return toast('Choose a video file', 'bad');
+    if (!f.type.startsWith('video/')) return toast(t('Choose a video file'), 'bad');
     setFile(f);
     const p = await probeVideoFile(f);
     setProbe(p);
@@ -103,9 +104,9 @@ function LessonModal({ courseId, lesson, ytStatus, onClose }) {
       return lesson ? api.put(`/studio/lessons/${lesson.id}`, body) : api.post(`/studio/courses/${courseId}/lessons`, body);
     },
     onSuccess: (r) => {
-      toast(lesson ? 'Lesson updated' : 'Lesson added');
+      toast(lesson ? t('Lesson updated') : t('Lesson added'));
       if (r?.privacyStatus === 'private')
-        toast('YouTube saved this upload as Private (your Google project is not audited yet), so it will not play on the site. Change it to Unlisted in YouTube Studio.', 'bad');
+        toast(t('YouTube saved this upload as Private (your Google project is not audited yet), so it will not play on the site. Change it to Unlisted in YouTube Studio.'), 'bad');
       qc.invalidateQueries({ queryKey: ['studio-course', String(courseId)] });
       onClose();
     },
@@ -114,35 +115,35 @@ function LessonModal({ courseId, lesson, ytStatus, onClose }) {
 
   const uploading = save.isPending && tab === 'upload';
   return (
-    <Modal title={lesson ? 'Edit lesson' : 'Add a lesson'} onClose={() => !uploading && onClose()} wide>
+    <Modal title={lesson ? t('Edit lesson') : t('Add a lesson')} onClose={() => !uploading && onClose()} wide>
       {!lesson && (
         <div className="tabs" style={{ marginBottom: 18 }}>
-          <button className={tab === 'link' ? 'on' : ''} onClick={() => setTab('link')}><MonitorPlay size={15} style={{ verticalAlign: -3 }} /> YouTube link</button>
-          <button className={tab === 'upload' ? 'on' : ''} onClick={() => setTab('upload')}><Upload size={15} style={{ verticalAlign: -3 }} /> Upload video file</button>
+          <button className={tab === 'link' ? 'on' : ''} onClick={() => setTab('link')}><MonitorPlay size={15} style={{ verticalAlign: -3 }} /> {t('YouTube link')}</button>
+          <button className={tab === 'upload' ? 'on' : ''} onClick={() => setTab('upload')}><Upload size={15} style={{ verticalAlign: -3 }} /> {t('Upload video file')}</button>
         </div>
       )}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {tab === 'link' ? (
           <>
-            <Field label="YouTube link" hint="Upload the video to YouTube as Unlisted, then paste its link (watch, youtu.be or Shorts)." error={lookErr}>
-              <input className="input" required placeholder="https://youtu.be/…" value={form.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} />
+            <Field label={t('YouTube link')} hint={t('Upload the video to YouTube as Unlisted, then paste its link (watch, youtu.be or Shorts).')} error={lookErr}>
+              <input className="input" dir="ltr" required placeholder="https://youtu.be/…" value={form.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} />
             </Field>
             {lookWarn && !lookErr && <div className="badge warn" style={{ height: 'auto', padding: '8px 12px', whiteSpace: 'normal' }}>{lookWarn}</div>}
-            {info?.privacyStatus === 'unlisted' && <span className="badge good" style={{ alignSelf: 'start' }}>Unlisted on YouTube ✓</span>}
+            {info?.privacyStatus === 'unlisted' && <span className="badge good" style={{ alignSelf: 'start' }}>{t('Unlisted on YouTube ✓')}</span>}
             {info?.youtubeId && <VideoPreview youtubeId={info.youtubeId} aspectRatio={Number(form.aspectRatio)} maxH="40vh" />}
           </>
         ) : !ytStatus?.configured || !ytStatus?.connected ? (
           <div className="card" style={{ background: 'var(--bg-2)' }}>
-            <b>Direct upload is not set up yet</b>
+            <b>{t('Direct upload is not set up yet')}</b>
             <p className="muted small" style={{ margin: '6px 0 0' }}>
               {ytStatus?.configured
-                ? 'The API keys are set. One last step: sign in once with the Google account that owns your YouTube channel.'
-                : 'The server needs YouTube API credentials (see the deployment guide).'}{' '}
-              Meanwhile, upload on YouTube as <b>Unlisted</b> and use the “YouTube link” tab.
+                ? t('The API keys are set. One last step: sign in once with the Google account that owns your YouTube channel.')
+                : t('The server needs YouTube API credentials (see the deployment guide).')}{' '}
+              {t('Meanwhile, upload on YouTube as')} <b>{t('Unlisted')}</b> {t('and use the “YouTube link” tab.')}
             </p>
             {ytStatus?.configured && (isAdmin
-              ? <Link className="btn primary sm" style={{ marginTop: 12 }} to="/studio/settings" onClick={onClose}>Connect YouTube channel</Link>
-              : <p className="small faint" style={{ margin: '8px 0 0' }}>Ask an admin to connect it in Studio → Settings.</p>)}
+              ? <Link className="btn primary sm" style={{ marginTop: 12 }} to="/studio/settings" onClick={onClose}>{t('Connect YouTube channel')}</Link>
+              : <p className="small faint" style={{ margin: '8px 0 0' }}>{t('Ask an admin to connect it in Studio → Settings.')}</p>)}
           </div>
         ) : (
           <>
@@ -155,28 +156,28 @@ function LessonModal({ courseId, lesson, ytStatus, onClose }) {
             >
               <input ref={fileInput} type="file" accept="video/*" hidden onChange={(e) => pickFile(e.target.files[0])} />
               <Upload size={28} className="muted" />
-              <p style={{ margin: '8px 0 0' }}>{file ? <b>{file.name}</b> : 'Drop a video here or click to choose'}</p>
-              {probe?.width && <p className="small muted" style={{ margin: 0 }}>{probe.width}×{probe.height} · {ratioLabel(probe.aspectRatio)} {probe.aspectRatio < 1 && '· vertical phone video'} · {(file.size / 1048576).toFixed(0)} MB</p>}
-              <p className="small faint" style={{ margin: '4px 0 0' }}>It is sent to your YouTube channel as Unlisted. Channel: {ytStatus.channelTitle || 'connected'}</p>
+              <p style={{ margin: '8px 0 0' }}>{file ? <b dir="auto">{file.name}</b> : t('Drop a video here or click to choose')}</p>
+              {probe?.width && <p className="small muted" style={{ margin: 0 }}>{probe.width}×{probe.height} · {ratioLabel(probe.aspectRatio)} {probe.aspectRatio < 1 && t('· vertical phone video')} · {t('{n} MB', { n: (file.size / 1048576).toFixed(0) })}</p>}
+              <p className="small faint" style={{ margin: '4px 0 0' }}>{t('It is sent to your YouTube channel as Unlisted. Channel: {channel}', { channel: ytStatus.channelTitle || t('connected') })}</p>
             </div>
             {progress != null && (
               <div>
-                <div className="row spread small muted" style={{ marginBottom: 6 }}><span>{progress < 1 ? 'Uploading to server…' : 'Sending to YouTube… (large videos take a few minutes)'}</span><b>{Math.round(progress * 100)}%</b></div>
+                <div className="row spread small muted" style={{ marginBottom: 6 }}><span>{progress < 1 ? t('Uploading to server…') : t('Sending to YouTube… (large videos take a few minutes)')}</span><b>{Math.round(progress * 100)}%</b></div>
                 <div className="progress"><i style={{ width: `${progress * 100}%` }} /></div>
               </div>
             )}
           </>
         )}
         <div className="form-grid">
-          <Field label="Lesson title" className="full"><input className="input" required maxLength={100} value={form.title} onChange={(e) => set('title', e.target.value)} /></Field>
+          <Field label={t('Lesson title')} className="full"><input className="input" dir="auto" required maxLength={100} value={form.title} onChange={(e) => set('title', e.target.value)} /></Field>
           <RatioSelect value={form.aspectRatio} detected={tab === 'upload' ? probe?.aspectRatio : info?.aspectRatio} onChange={(v) => set('aspectRatio', v)} />
-          <Field label="Duration (mm:ss)" hint="Filled in automatically when possible"><input className="input" placeholder="12:30" value={form.duration} onChange={(e) => set('duration', e.target.value)} /></Field>
-          <Field label="Description (optional)" className="full"><textarea className="input" value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
+          <Field label={t('Duration (mm:ss)')} hint={t('Filled in automatically when possible')}><input className="input" dir="ltr" placeholder="12:30" value={form.duration} onChange={(e) => set('duration', e.target.value)} /></Field>
+          <Field label={t('Description (optional)')} className="full"><textarea className="input" dir="auto" value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
         </div>
-        <label className="check"><input type="checkbox" checked={form.isPreview} onChange={(e) => set('isPreview', e.target.checked)} /> Free preview: anyone can watch this lesson before buying</label>
+        <label className="check"><input type="checkbox" checked={form.isPreview} onChange={(e) => set('isPreview', e.target.checked)} /> {t('Free preview: anyone can watch this lesson before buying')}</label>
         <div className="row" style={{ justifyContent: 'end' }}>
-          <button type="button" className="btn ghost" onClick={onClose} disabled={uploading}>Cancel</button>
-          <button className="btn primary" disabled={save.isPending || (tab === 'upload' && (!file || !ytStatus?.connected))}>{save.isPending ? 'Saving…' : lesson ? 'Save lesson' : 'Add lesson'}</button>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={uploading}>{t('Cancel')}</button>
+          <button className="btn primary" disabled={save.isPending || (tab === 'upload' && (!file || !ytStatus?.connected))}>{save.isPending ? t('Saving…') : lesson ? t('Save lesson') : t('Add lesson')}</button>
         </div>
       </form>
     </Modal>
@@ -214,10 +215,10 @@ export default function CourseEditor() {
     mutationFn: (override = {}) => api.put(`/studio/courses/${id}`, { ...form, ...override, price: Number(form.price), thumbnailUrl: form.thumbnailUrl || null }),
     onSuccess: (_r, override) => {
       const status = override?.status ?? form.status;
-      toast(override?.status ? `Course is now “${override.status}”` : status === 'published' ? 'Changes saved. Customers see them now.' : 'Changes saved'); setErrors({}); setForm(null); refresh(); qc.invalidateQueries({ queryKey: ['studio-courses'] }); },
+      toast(override?.status ? t('Course is now “{status}”', { status: t(override.status) }) : status === 'published' ? t('Changes saved. Customers see them now.') : t('Changes saved')); setErrors({}); setForm(null); refresh(); qc.invalidateQueries({ queryKey: ['studio-courses'] }); },
     onError: (e) => { setErrors(e.fields || {}); toast(e.message, 'bad'); },
   });
-  const del = useMutation({ mutationFn: () => api.del(`/studio/courses/${id}`), onSuccess: () => { toast('Course deleted'); nav('/studio/courses'); }, onError: (e) => toast(e.message, 'bad') });
+  const del = useMutation({ mutationFn: () => api.del(`/studio/courses/${id}`), onSuccess: () => { toast(t('Course deleted')); nav('/studio/courses'); }, onError: (e) => toast(e.message, 'bad') });
   const delLesson = useMutation({ mutationFn: (lid) => api.del(`/studio/lessons/${lid}`), onSuccess: refresh, onError: (e) => toast(e.message, 'bad') });
   const reorder = useMutation({ mutationFn: (ids) => api.put(`/studio/courses/${id}/lessons/order`, { ids }), onSuccess: refresh });
 
@@ -236,7 +237,7 @@ export default function CourseEditor() {
     try {
       const r = await uploadWithProgress('/studio/uploads/image', fd);
       setForm((x) => ({ ...(x ?? data.course), thumbnailUrl: r.url }));
-      toast('Image uploaded. Remember to save.');
+      toast(t('Image uploaded. Remember to save.'));
     } catch (e) { toast(e.message, 'bad'); }
   };
 
@@ -244,51 +245,51 @@ export default function CourseEditor() {
     <>
       <div className="page-head">
         <div>
-          <Link to={isAdmin ? '/studio/courses' : '/studio'} className="muted small" onClick={(e) => dirty && !confirm('You have unsaved changes. Leave without saving?') && e.preventDefault()}>← All courses</Link>
-          <h1 className="row" style={{ marginTop: 6 }}>{data.course.title} <StatusBadge status={data.course.status} /></h1>
+          <Link to={isAdmin ? '/studio/courses' : '/studio'} className="muted small" onClick={(e) => dirty && !confirm(t('You have unsaved changes. Leave without saving?')) && e.preventDefault()}>{t('← All courses')}</Link>
+          <h1 className="row" style={{ marginTop: 6 }}><span dir="auto">{data.course.title}</span> <StatusBadge status={data.course.status} /></h1>
         </div>
         <div className="row wrap">
-          <Link className="btn" to={`/courses/${data.course.slug}`} target="_blank"><Eye size={16} /> View as customer</Link>
+          <Link className="btn" to={`/courses/${data.course.slug}`} target="_blank"><Eye size={16} /> {t('View as customer')}</Link>
           {isAdmin ? (
             data.course.status !== 'published'
-              ? <button className="btn primary" onClick={() => save.mutate({ status: 'published' })} disabled={!lessons.length}>Publish</button>
-              : <button className="btn" onClick={() => save.mutate({ status: 'draft' })}>Unpublish</button>
+              ? <button className="btn primary" onClick={() => save.mutate({ status: 'published' })} disabled={!lessons.length}>{t('Publish')}</button>
+              : <button className="btn" onClick={() => save.mutate({ status: 'draft' })}>{t('Unpublish')}</button>
           ) : data.course.status === 'draft' ? (
-            <button className="btn primary" onClick={() => save.mutate({ status: 'review' })} disabled={!lessons.length}>Send for review</button>
+            <button className="btn primary" onClick={() => save.mutate({ status: 'review' })} disabled={!lessons.length}>{t('Send for review')}</button>
           ) : null}
         </div>
       </div>
 
       <div className="charts" style={{ gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)' }}>
         <form className="card stack" onSubmit={(e) => { e.preventDefault(); save.mutate({}); }}>
-          <h3 style={{ margin: 0 }}>Course details</h3>
+          <h3 style={{ margin: 0 }}>{t('Course details')}</h3>
           <div className="form-grid">
-            <Field label="Title" className="full" error={errors.title}><input className="input" value={form.title} onChange={set('title')} /></Field>
-            <Field label="Subtitle" className="full" error={errors.subtitle}><input className="input" value={form.subtitle} onChange={set('subtitle')} placeholder="One line that sells the course" /></Field>
-            <Field label="Category"><input className="input" value={form.category} onChange={set('category')} list="cats" /><datalist id="cats"><option>Video</option><option>3D &amp; Animation</option><option>Storytelling</option><option>Business</option><option>Design</option></datalist></Field>
-            <Field label="Level"><select className="input" value={form.level} onChange={set('level')}>{['Beginner', 'Intermediate', 'Advanced', 'All levels'].map((l) => <option key={l}>{l}</option>)}</select></Field>
-            <Field label="Price (USD)" hint="0 = free" error={errors.price}><input className="input" type="number" min={0} step="0.01" value={form.price} onChange={set('price')} /></Field>
-            <Field label="Status" hint={isAdmin ? undefined : 'Only an admin can publish'}>
+            <Field label={t('Title')} className="full" error={errors.title}><input className="input" dir="auto" value={form.title} onChange={set('title')} /></Field>
+            <Field label={t('Subtitle')} className="full" error={errors.subtitle}><input className="input" dir="auto" value={form.subtitle} onChange={set('subtitle')} placeholder={t('One line that sells the course')} /></Field>
+            <Field label={t('Category')}><input className="input" dir="auto" value={form.category} onChange={set('category')} list="cats" /><datalist id="cats"><option>Video</option><option>3D &amp; Animation</option><option>Storytelling</option><option>Business</option><option>Design</option></datalist></Field>
+            <Field label={t('Level')}><select className="input" value={form.level} onChange={set('level')}>{['Beginner', 'Intermediate', 'Advanced', 'All levels'].map((l) => <option key={l} value={l}>{t(l)}</option>)}</select></Field>
+            <Field label={t('Price (USD)')} hint={t('0 = free')} error={errors.price}><input className="input" type="number" min={0} step="0.01" value={form.price} onChange={set('price')} /></Field>
+            <Field label={t('Status')} hint={isAdmin ? undefined : t('Only an admin can publish')}>
               <select className="input" value={form.status} onChange={set('status')}>
-                {(isAdmin ? ['draft', 'review', 'published', 'archived'] : ['draft', 'review', ...(['published', 'archived'].includes(data.course.status) ? [data.course.status] : [])]).map((s) => <option key={s}>{s}</option>)}
+                {(isAdmin ? ['draft', 'review', 'published', 'archived'] : ['draft', 'review', ...(['published', 'archived'].includes(data.course.status) ? [data.course.status] : [])]).map((s) => <option key={s} value={s}>{t(s)}</option>)}
               </select>
             </Field>
-            <Field label="Cover image" className="full" hint="Leave empty to use the first lesson's YouTube thumbnail">
+            <Field label={t('Cover image')} className="full" hint={t("Leave empty to use the first lesson's YouTube thumbnail")}>
               <div className="row">
-                <input className="input" value={form.thumbnailUrl || ''} onChange={set('thumbnailUrl')} placeholder="https://… or upload" />
+                <input className="input" dir="ltr" value={form.thumbnailUrl || ''} onChange={set('thumbnailUrl')} placeholder={t('https://… or upload')} />
                 <input ref={imgInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => uploadImage(e.target.files[0])} />
-                <button type="button" className="btn" onClick={() => imgInput.current.click()}><ImagePlus size={16} /> Upload</button>
+                <button type="button" className="btn" onClick={() => imgInput.current.click()}><ImagePlus size={16} /> {t('Upload')}</button>
               </div>
             </Field>
-            <Field label="Description" className="full"><textarea className="input" style={{ minHeight: 160 }} value={form.description} onChange={set('description')} placeholder="What will students learn? Who is it for?" /></Field>
+            <Field label={t('Description')} className="full"><textarea className="input" dir="auto" style={{ minHeight: 160 }} value={form.description} onChange={set('description')} placeholder={t('What will students learn? Who is it for?')} /></Field>
           </div>
           <div className="row spread">
-            <button type="button" className="btn danger sm" onClick={() => confirm('Delete this course permanently?') && del.mutate()}><Trash2 size={15} /> Delete</button>
+            <button type="button" className="btn danger sm" onClick={() => confirm(t('Delete this course permanently?')) && del.mutate()}><Trash2 size={15} /> {t('Delete')}</button>
             <div className="row">
-              {dirty && !save.isPending && <span className="small" style={{ color: 'var(--warn)' }}>Unsaved changes</span>}
-              {dirty && <button type="button" className="btn ghost sm" onClick={() => { setForm(null); setErrors({}); }}>Discard</button>}
+              {dirty && !save.isPending && <span className="small" style={{ color: 'var(--warn)' }}>{t('Unsaved changes')}</span>}
+              {dirty && <button type="button" className="btn ghost sm" onClick={() => { setForm(null); setErrors({}); }}>{t('Discard')}</button>}
               <button className="btn primary" disabled={!dirty || save.isPending}>
-                {save.isPending ? 'Saving…' : dirty ? 'Save changes' : <><CheckCircle2 size={16} /> All changes saved</>}
+                {save.isPending ? t('Saving…') : dirty ? t('Save changes') : <><CheckCircle2 size={16} /> {t('All changes saved')}</>}
               </button>
             </div>
           </div>
@@ -296,28 +297,28 @@ export default function CourseEditor() {
 
         <div className="card stack" style={{ alignSelf: 'start' }}>
           <div className="row spread">
-            <h3 style={{ margin: 0 }}>Lessons ({lessons.length})</h3>
-            <button className="btn primary sm" onClick={() => setModal({})}><Plus size={16} /> Add lesson</button>
+            <h3 style={{ margin: 0 }}>{t('Lessons ({n})', { n: lessons.length })}</h3>
+            <button className="btn primary sm" onClick={() => setModal({})}><Plus size={16} /> {t('Add lesson')}</button>
           </div>
-          {lessons.length === 0 && <p className="muted small">No lessons yet. Add a YouTube link or upload a video.</p>}
+          {lessons.length === 0 && <p className="muted small">{t('No lessons yet. Add a YouTube link or upload a video.')}</p>}
           <div className="stack" style={{ gap: 8 }}>
             {lessons.map((l, i) => (
               <div key={l.id} className="lesson-item">
                 <img className={`thumb-sm ${l.aspectRatio < 1 ? 'portrait' : ''}`} src={`https://i.ytimg.com/vi/${l.youtubeId}/mqdefault.jpg`} alt="" />
                 <div className="info">
-                  <b title={l.title}>{i + 1}. {l.title}</b>
+                  <b title={l.title} dir="auto">{i + 1}. {l.title}</b>
                   <div className="foot">
                   <span className="small faint row" style={{ gap: 8 }}>
-                    {l.durationSeconds ? clock(l.durationSeconds) : 'length unknown'} · {ratioLabel(l.aspectRatio)}
+                    {l.durationSeconds ? clock(l.durationSeconds) : t('length unknown')} · {ratioLabel(l.aspectRatio)}
                     {l.aspectRatio < 1 && <Smartphone size={12} />}
-                    {l.isPreview && <span className="badge accent" style={{ height: 18 }}>preview</span>}
+                    {l.isPreview && <span className="badge accent" style={{ height: 18 }}>{t('preview')}</span>}
                   </span>
                   <span className="acts">
-                <button className="btn ghost icon-btn sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp size={15} /></button>
-                <button className="btn ghost icon-btn sm" disabled={i === lessons.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown size={15} /></button>
-                <a className="btn ghost icon-btn sm" href={`https://youtu.be/${l.youtubeId}`} target="_blank" rel="noreferrer" aria-label="Open on YouTube"><ExternalLink size={15} /></a>
-                <button className="btn ghost icon-btn sm" onClick={() => setModal({ lesson: l })} aria-label="Edit"><Pencil size={15} /></button>
-                <button className="btn ghost icon-btn sm" onClick={() => confirm(`Delete “${l.title}”?`) && delLesson.mutate(l.id)} aria-label="Delete"><Trash2 size={15} /></button>
+                <button className="btn ghost icon-btn sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('Move up')}><ArrowUp size={15} /></button>
+                <button className="btn ghost icon-btn sm" disabled={i === lessons.length - 1} onClick={() => move(i, 1)} aria-label={t('Move down')}><ArrowDown size={15} /></button>
+                <a className="btn ghost icon-btn sm" href={`https://youtu.be/${l.youtubeId}`} target="_blank" rel="noreferrer" aria-label={t('Open on YouTube')}><ExternalLink size={15} /></a>
+                <button className="btn ghost icon-btn sm" onClick={() => setModal({ lesson: l })} aria-label={t('Edit')}><Pencil size={15} /></button>
+                <button className="btn ghost icon-btn sm" onClick={() => confirm(t('Delete “{title}”?', { title: l.title })) && delLesson.mutate(l.id)} aria-label={t('Delete')}><Trash2 size={15} /></button>
                   </span>
                   </div>
                 </div>

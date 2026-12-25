@@ -1,25 +1,26 @@
 import { NavLink, Outlet } from 'react-router';
 import { BarChart3, BookOpen, CreditCard, Settings, Ticket, Users, ScrollText } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { t } from '../../lib/i18n';
 
 export default function StudioLayout() {
   const { isAdmin } = useAuth();
   return (
     <div className="studio">
       <aside className="studio-side">
-        <div className="group">Content</div>
-        {isAdmin && <NavLink to="/studio" end><BarChart3 size={18} /> Dashboard</NavLink>}
-        <NavLink to={isAdmin ? '/studio/courses' : '/studio'} end={!isAdmin}><BookOpen size={18} /> Courses</NavLink>
+        <div className="group">{t('Content')}</div>
+        {isAdmin && <NavLink to="/studio" end><BarChart3 size={18} /> {t('Dashboard')}</NavLink>}
+        <NavLink to={isAdmin ? '/studio/courses' : '/studio'} end={!isAdmin}><BookOpen size={18} /> {t('Courses')}</NavLink>
         {isAdmin && (
           <>
-            <div className="group">Sales</div>
-            <NavLink to="/studio/codes"><Ticket size={18} /> Access codes</NavLink>
-            <NavLink to="/studio/payments"><CreditCard size={18} /> Payments</NavLink>
-            <div className="group">People</div>
-            <NavLink to="/studio/users"><Users size={18} /> Users</NavLink>
-            <div className="group">System</div>
-            <NavLink to="/studio/settings"><Settings size={18} /> Settings</NavLink>
-            <NavLink to="/studio/audit"><ScrollText size={18} /> Activity log</NavLink>
+            <div className="group">{t('Sales')}</div>
+            <NavLink to="/studio/codes"><Ticket size={18} /> {t('Access codes')}</NavLink>
+            <NavLink to="/studio/payments"><CreditCard size={18} /> {t('Payments')}</NavLink>
+            <div className="group">{t('People')}</div>
+            <NavLink to="/studio/users"><Users size={18} /> {t('Users')}</NavLink>
+            <div className="group">{t('System')}</div>
+            <NavLink to="/studio/settings"><Settings size={18} /> {t('Settings')}</NavLink>
+            <NavLink to="/studio/audit"><ScrollText size={18} /> {t('Activity log')}</NavLink>
           </>
         )}
       </aside>

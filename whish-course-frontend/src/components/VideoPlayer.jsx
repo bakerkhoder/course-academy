@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadYouTubeApi } from '../lib/youtube';
 import { Spinner } from './ui';
+import { t } from '../lib/i18n';
 
 /**
  * YouTube player that:
@@ -25,13 +26,13 @@ export default function VideoPlayer({ lesson, watermark, onProgress }) {
     const send = (completed = false) => {
       const p = player.current;
       if (!p?.getCurrentTime) return;
-      const t = p.getCurrentTime();
+      const pos = p.getCurrentTime();
       const d = p.getDuration();
       // count as complete once 90% has been watched
-      const c = completed || (d > 0 && t / d >= 0.9);
+      const c = completed || (d > 0 && pos / d >= 0.9);
       if (c && done) return;
       if (c) done = true;
-      report.current?.({ positionSeconds: Math.floor(t), durationSeconds: d || undefined, completed: c });
+      report.current?.({ positionSeconds: Math.floor(pos), durationSeconds: d || undefined, completed: c });
     };
     loadYouTubeApi()
       .then((YT) => {
@@ -53,7 +54,7 @@ export default function VideoPlayer({ lesson, watermark, onProgress }) {
               if (e.data === YT.PlayerState.PAUSED) send();
               if (e.data === YT.PlayerState.ENDED) send(true);
             },
-            onError: () => setError('This video could not be played. Please tell us so we can fix it.'),
+            onError: () => setError(t('This video could not be played. Please tell us so we can fix it.')),
           },
         });
       })
@@ -69,8 +70,8 @@ export default function VideoPlayer({ lesson, watermark, onProgress }) {
 
   useEffect(() => {
     if (!watermark) return;
-    const t = setInterval(() => setMark({ top: `${8 + Math.random() * 78}%`, left: `${5 + Math.random() * 60}%` }), 15_000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setMark({ top: `${8 + Math.random() * 78}%`, left: `${5 + Math.random() * 60}%` }), 15_000);
+    return () => clearInterval(iv);
   }, [watermark]);
 
   return (
@@ -92,7 +93,7 @@ export function VideoPreview({ youtubeId, aspectRatio = 16 / 9, maxH = '50vh' })
     <div className={`stage ${aspectRatio < 1 ? 'portrait' : ''}`} style={{ '--maxh': maxH }}>
       <div className="backdrop" style={{ backgroundImage: `url(https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg)` }} />
       <div className="frame" style={{ '--ar': aspectRatio, '--ar-num': aspectRatio, backgroundImage: `url(https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg)` }}>
-        <iframe src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&playsinline=1`} title="Preview" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        <iframe src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&playsinline=1`} title={t('Preview')} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
       </div>
     </div>
   );

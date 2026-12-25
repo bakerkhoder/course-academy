@@ -1,8 +1,11 @@
+import { tServer } from './i18n';
+
+// Messages from the server are English; tServer shows them in the visitor's language
 export class ApiError extends Error {
   constructor(status, message, fields) {
-    super(message);
+    super(tServer(message));
     this.status = status;
-    this.fields = fields || {};
+    this.fields = Object.fromEntries(Object.entries(fields || {}).map(([k, v]) => [k, tServer(v)]));
   }
 }
 

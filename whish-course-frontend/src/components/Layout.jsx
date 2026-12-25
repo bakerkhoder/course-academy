@@ -4,10 +4,12 @@ import { BookOpen, LayoutDashboard, LogOut, Menu, Ticket, User, Play } from 'luc
 import { useAuth } from '../lib/auth';
 import { initials } from '../lib/format';
 import { SITE_NAME } from '../lib/site';
+import { t } from '../lib/i18n';
+import { LangToggle } from './I18n';
 
 export function Logo() {
   return (
-    <Link to="/" className="logo" aria-label={`${SITE_NAME} home`}>
+    <Link to="/" className="logo" aria-label={t('{site} home', { site: SITE_NAME })}>
       <span className="logo-mark"><Play size={16} fill="#fff" color="#fff" /></span>
       {SITE_NAME}
     </Link>
@@ -32,14 +34,14 @@ function UserMenu() {
       {open && (
         <div className="menu-pop" role="menu" onClick={() => setOpen(false)}>
           <div className="menu-head">
-            <b>{user.name}</b>
+            <b dir="auto">{user.name}</b>
             <div className="small faint">{user.email}</div>
           </div>
-          <Link to="/my-courses"><BookOpen size={16} /> My learning</Link>
-          <Link to="/redeem"><Ticket size={16} /> Redeem a code</Link>
-          {isStaff && <Link to="/studio"><LayoutDashboard size={16} /> Studio</Link>}
-          <Link to="/account"><User size={16} /> Account</Link>
-          <button onClick={() => { nav('/'); logout(); }}><LogOut size={16} /> Sign out</button>
+          <Link to="/my-courses"><BookOpen size={16} /> {t('My learning')}</Link>
+          <Link to="/redeem"><Ticket size={16} /> {t('Redeem a code')}</Link>
+          {isStaff && <Link to="/studio"><LayoutDashboard size={16} /> {t('Studio')}</Link>}
+          <Link to="/account"><User size={16} /> {t('Account')}</Link>
+          <button onClick={() => { nav('/'); logout(); }}><LogOut size={16} /> {t('Sign out')}</button>
         </div>
       )}
     </div>
@@ -58,21 +60,22 @@ export function Navbar() {
       <div className="container">
         <Logo />
         <nav className={`nav-links ${open ? 'open' : ''}`}>
-          <NavLink to="/courses">Courses</NavLink>
-          {user && <NavLink to="/my-courses">My learning</NavLink>}
-          <NavLink to="/redeem">Redeem code</NavLink>
-          {isStaff && <NavLink to="/studio">Studio</NavLink>}
+          <NavLink to="/courses">{t('Courses')}</NavLink>
+          {user && <NavLink to="/my-courses">{t('My learning')}</NavLink>}
+          <NavLink to="/redeem">{t('Redeem code')}</NavLink>
+          {isStaff && <NavLink to="/studio">{t('Studio')}</NavLink>}
         </nav>
         <div className="nav-right">
+          <LangToggle />
           {user ? (
             <UserMenu />
           ) : (
             <>
-              <Link className="btn ghost sm" to="/login">Sign in</Link>
-              <Link className="btn primary sm" to="/register">Get started</Link>
+              <Link className="btn ghost sm" to="/login">{t('Sign in')}</Link>
+              <Link className="btn primary sm" to="/register">{t('Get started')}</Link>
             </>
           )}
-          <button className="btn ghost icon-btn burger" aria-label="Menu" onClick={() => setOpen((o) => !o)}><Menu size={20} /></button>
+          <button className="btn ghost icon-btn burger" aria-label={t('Menu')} onClick={() => setOpen((o) => !o)}><Menu size={20} /></button>
         </div>
       </div>
     </header>
@@ -91,8 +94,8 @@ export default function Layout({ footer = true }) {
       {footer && (
         <footer className="footer">
           <div className="container row spread wrap">
-            <span>© {new Date().getFullYear()} {SITE_NAME}. All rights reserved.</span>
-            <span className="row"><Link to="/courses">Courses</Link><Link to="/redeem">Redeem a code</Link></span>
+            <span>{t('© {year} {site}. All rights reserved.', { year: new Date().getFullYear(), site: SITE_NAME })}</span>
+            <span className="row"><Link to="/courses">{t('Courses')}</Link><Link to="/redeem">{t('Redeem a code')}</Link></span>
           </div>
         </footer>
       )}

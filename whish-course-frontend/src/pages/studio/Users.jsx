@@ -6,6 +6,9 @@ import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { date, dateTime, moneyExact, initials } from '../../lib/format';
 import { Field, Modal, PageLoader } from '../../components/ui';
+import { t } from '../../lib/i18n';
+
+const sourceLabel = (s) => ({ payment: t('Whish payment'), code: t('Access code'), admin: t('Granted by staff'), free: t('Free course') })[s] ?? s;
 
 function UserDetail({ id, onClose }) {
   const qc = useQueryClient();
@@ -16,57 +19,57 @@ function UserDetail({ id, onClose }) {
   const [grant, setGrant] = useState('');
   const [temp, setTemp] = useState(null);
   const done = (msg) => { toast(msg); qc.invalidateQueries({ queryKey: ['user', id] }); qc.invalidateQueries({ queryKey: ['users'] }); };
-  const update = useMutation({ mutationFn: (b) => api.patch(`/admin/users/${id}`, b), onSuccess: () => done('User updated'), onError: (e) => toast(e.message, 'bad') });
-  const give = useMutation({ mutationFn: () => api.post('/admin/enrollments', { userId: id, courseId: Number(grant) }), onSuccess: () => { setGrant(''); done('Course granted'); }, onError: (e) => toast(e.message, 'bad') });
+  const update = useMutation({ mutationFn: (b) => api.patch(`/admin/users/${id}`, b), onSuccess: () => done(t('User updated')), onError: (e) => toast(e.message, 'bad') });
+  const give = useMutation({ mutationFn: () => api.post('/admin/enrollments', { userId: id, courseId: Number(grant) }), onSuccess: () => { setGrant(''); done(t('Course granted')); }, onError: (e) => toast(e.message, 'bad') });
   const reset = useMutation({ mutationFn: () => api.post(`/admin/users/${id}/reset-password`), onSuccess: (r) => setTemp(r.password), onError: (e) => toast(e.message, 'bad') });
-  const remove = useMutation({ mutationFn: (eid) => api.del(`/admin/enrollments/${eid}`), onSuccess: () => done('Access removed'), onError: (e) => toast(e.message, 'bad') });
-  if (!data) return <Modal title="User" onClose={onClose}><PageLoader /></Modal>;
+  const remove = useMutation({ mutationFn: (eid) => api.del(`/admin/enrollments/${eid}`), onSuccess: () => done(t('Access removed')), onError: (e) => toast(e.message, 'bad') });
+  if (!data) return <Modal title={t('User')} onClose={onClose}><PageLoader /></Modal>;
   const u = data.user;
   const owned = new Set(data.enrollments.map((e) => e.course_id));
   return (
     <Modal title={u.name} onClose={onClose} wide>
       <div className="row wrap" style={{ gap: 18, marginBottom: 18 }}>
         <span className="avatar" style={{ width: 54, height: 54, fontSize: '1.1rem' }}>{initials(u.name)}</span>
-        <div className="grow"><b>{u.email}</b><div className="muted small">{u.phone || 'No phone'} · joined {date(u.createdAt)} · last login {dateTime(u.lastLoginAt)}</div></div>
-        {!u.isActive && <span className="badge bad">disabled</span>}
+        <div className="grow"><b dir="ltr">{u.email}</b><div className="muted small">{u.phone ? <span dir="ltr">{u.phone}</span> : t('No phone')} · {t('joined {date}', { date: date(u.createdAt) })} · {t('last login {date}', { date: dateTime(u.lastLoginAt) })}</div></div>
+        {!u.isActive && <span className="badge bad">{t('disabled')}</span>}
       </div>
       <div className="form-grid">
-        <Field label="Role" hint="Employees can create courses; admins manage everything">
+        <Field label={t('Role')} hint={t('Employees can create courses; admins manage everything')}>
           <select className="input" value={u.role} disabled={u.id === me.id} onChange={(e) => update.mutate({ role: e.target.value })}>
-            <option value="customer">Customer</option><option value="employee">Employee</option><option value="admin">Admin</option>
+            <option value="customer">{t('Customer')}</option><option value="employee">{t('Employee')}</option><option value="admin">{t('Admin')}</option>
           </select>
         </Field>
-        <Field label="Account" hint="Disabling signs the user out everywhere">
-          <button className={`btn ${u.isActive ? 'danger' : ''}`} disabled={u.id === me.id} onClick={() => update.mutate({ isActive: !u.isActive })}>{u.isActive ? 'Disable account' : 'Enable account'}</button>
+        <Field label={t('Account')} hint={t('Disabling signs the user out everywhere')}>
+          <button className={`btn ${u.isActive ? 'danger' : ''}`} disabled={u.id === me.id} onClick={() => update.mutate({ isActive: !u.isActive })}>{u.isActive ? t('Disable account') : t('Enable account')}</button>
         </Field>
-        <Field label="Forgot password?" hint="Creates a temporary password and signs them out everywhere">
+        <Field label={t('Forgot password?')} hint={t('Creates a temporary password and signs them out everywhere')}>
           {temp ? (
-            <div className="row"><span className="code-pill">{temp}</span><button className="btn sm" onClick={() => { navigator.clipboard?.writeText(`Your temporary password: ${temp}\nSign in at ${window.location.origin}/login and change it in Account.`); toast('Message copied'); }}><Copy size={14} /> Copy message</button></div>
+            <div className="row"><span className="code-pill" dir="ltr">{temp}</span><button className="btn sm" onClick={() => { navigator.clipboard?.writeText(t('Your temporary password: {password}\nSign in at {url} and change it in Account.', { password: temp, url: `${window.location.origin}/login` })); toast(t('Message copied')); }}><Copy size={14} /> {t('Copy message')}</button></div>
           ) : (
-            <button className="btn" disabled={u.id === me.id || reset.isPending} onClick={() => confirm(`Reset ${u.name}'s password?`) && reset.mutate()}><KeyRound size={16} /> Reset password</button>
+            <button className="btn" disabled={u.id === me.id || reset.isPending} onClick={() => confirm(t('Reset {name}\'s password?', { name: u.name })) && reset.mutate()}><KeyRound size={16} /> {t('Reset password')}</button>
           )}
         </Field>
       </div>
       <hr className="divider" />
-      <h3>Courses ({data.enrollments.length})</h3>
+      <h3>{t('Courses ({n})', { n: data.enrollments.length })}</h3>
       <div className="stack" style={{ gap: 8 }}>
         {data.enrollments.map((e) => (
           <div key={e.id} className="row" style={{ padding: 12, background: 'var(--bg-2)', borderRadius: 12 }}>
             <div className="grow">
-              <b>{e.title}</b>
-              <div className="faint small">via {e.source} · {date(e.created_at)} · {e.done}/{e.total} lessons done</div>
+              <b dir="auto">{e.title}</b>
+              <div className="faint small">{t('via {source}', { source: sourceLabel(e.source) })} · {date(e.created_at)} · {t('{done}/{total} lessons done', { done: e.done, total: e.total })}</div>
             </div>
             <div className="progress" style={{ width: 120 }}><i style={{ width: `${e.total ? (e.done / e.total) * 100 : 0}%` }} /></div>
-            <button className="btn ghost icon-btn sm" title="Remove access" onClick={() => confirm(`Remove access to ${e.title}?`) && remove.mutate(e.id)}><Trash2 size={15} /></button>
+            <button className="btn ghost icon-btn sm" title={t('Remove access')} aria-label={t('Remove access')} onClick={() => confirm(t('Remove access to {course}?', { course: e.title })) && remove.mutate(e.id)}><Trash2 size={15} /></button>
           </div>
         ))}
       </div>
       <div className="row" style={{ marginTop: 14 }}>
-        <select className="input" value={grant} onChange={(e) => setGrant(e.target.value)} aria-label="Course to grant">
-          <option value="">Give a course for free (gift, refund replacement…)</option>
-          {courses.data?.courses.filter((c) => !owned.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        <select className="input" value={grant} onChange={(e) => setGrant(e.target.value)} aria-label={t('Course to grant')}>
+          <option value="">{t('Give a course for free (gift, refund replacement…)')}</option>
+          {courses.data?.courses.filter((c) => !owned.has(c.id)).map((c) => <option key={c.id} value={c.id} dir="auto">{c.title}</option>)}
         </select>
-        <button className="btn primary" disabled={!grant || give.isPending} onClick={() => give.mutate()}>Grant</button>
+        <button className="btn primary" disabled={!grant || give.isPending} onClick={() => give.mutate()}>{t('Grant')}</button>
       </div>
     </Modal>
   );
@@ -80,21 +83,21 @@ export default function Users() {
   const { data, isLoading } = useQuery({ queryKey: ['users', dq, role], queryFn: () => api.get(`/admin/users?${new URLSearchParams({ ...(dq && { q: dq }), ...(role && { role }) })}`) });
   return (
     <>
-      <div className="page-head"><div><h1>Users</h1><span className="muted">Customers, employees and admins. Click someone to manage them.</span></div></div>
+      <div className="page-head"><div><h1>{t('Users')}</h1><span className="muted">{t('Customers, employees and admins. Click someone to manage them.')}</span></div></div>
       <div className="filters">
-        <div className="search"><Search size={18} /><input className="input" placeholder="Search name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="tabs">{[['', 'All'], ['customer', 'Customers'], ['employee', 'Employees'], ['admin', 'Admins']].map(([v, l]) => <button key={v} className={role === v ? 'on' : ''} onClick={() => setRole(v)}>{l}</button>)}</div>
+        <div className="search"><Search size={18} /><input className="input" placeholder={t('Search name, email or phone')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="tabs">{[['', 'All'], ['customer', 'Customers'], ['employee', 'Employees'], ['admin', 'Admins']].map(([v, l]) => <button key={v} className={role === v ? 'on' : ''} onClick={() => setRole(v)}>{t(l)}</button>)}</div>
       </div>
       {isLoading ? <PageLoader /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>User</th><th>Role</th><th>Phone</th><th className="num">Courses</th><th className="num">Spent</th><th>Joined</th><th>Last login</th></tr></thead>
+            <thead><tr><th>{t('User')}</th><th>{t('Role')}</th><th>{t('Phone')}</th><th className="num">{t('Courses')}</th><th className="num">{t('Spent')}</th><th>{t('Joined')}</th><th>{t('Last login')}</th></tr></thead>
             <tbody>
               {data.users.map((u) => (
                 <tr key={u.id} onClick={() => setOpen(u.id)} style={{ cursor: 'pointer' }}>
-                  <td><span className="row"><span className="avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>{initials(u.name)}</span><span><b>{u.name}</b>{!u.isActive && <span className="badge bad" style={{ marginLeft: 6 }}>disabled</span>}<div className="faint small">{u.email}</div></span></span></td>
-                  <td><span className={`badge ${u.role === 'admin' ? 'accent' : u.role === 'employee' ? 'warn' : ''}`}>{u.role}</span></td>
-                  <td className="small muted">{u.phone || '—'}</td>
+                  <td><span className="row"><span className="avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>{initials(u.name)}</span><span><b dir="auto">{u.name}</b>{!u.isActive && <span className="badge bad" style={{ marginInlineStart: 6 }}>{t('disabled')}</span>}<div className="faint small"><span dir="ltr">{u.email}</span></div></span></span></td>
+                  <td><span className={`badge ${u.role === 'admin' ? 'accent' : u.role === 'employee' ? 'warn' : ''}`}>{t(u.role)}</span></td>
+                  <td className="small muted"><span dir="ltr">{u.phone || '—'}</span></td>
                   <td className="num">{u.courses}</td>
                   <td className="num">{moneyExact(u.spent)}</td>
                   <td className="small">{date(u.createdAt)}</td>

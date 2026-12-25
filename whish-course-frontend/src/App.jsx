@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router';
 import Layout from './components/Layout';
 import { PageLoader, Empty } from './components/ui';
 import { RequireAuth, useAuth } from './lib/auth';
+import { t } from './lib/i18n';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import CourseDetail from './pages/CourseDetail';
@@ -46,7 +47,7 @@ export default function App() {
           <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
           <Route path="payment/return" element={<RequireAuth><PaymentReturn /></RequireAuth>} />
           <Route path="payment/mock" element={<RequireAuth><PaymentMock /></RequireAuth>} />
-          <Route path="*" element={<Empty title="Page not found"><Link className="btn" to="/">Go home</Link></Empty>} />
+          <Route path="*" element={<Empty title={t('Page not found')}><Link className="btn" to="/">{t('Go home')}</Link></Empty>} />
         </Route>
         <Route element={<Layout footer={false} />}>
           <Route path="login" element={<Login />} />
