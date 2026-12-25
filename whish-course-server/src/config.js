@@ -56,6 +56,9 @@ export const config = {
 // allowed for a private demo with ALLOW_MOCK_PAYMENTS=true.
 config.whish.checkoutEnabled = !(isProd && config.whish.mode === 'mock' && env.ALLOW_MOCK_PAYMENTS !== 'true');
 
-if (isProd && config.encryptionKey.startsWith('dev-only')) {
-  throw new Error('Set a real ENCRYPTION_KEY in production');
+if (isProd) {
+  // Refuse to start with weak or placeholder secrets: they protect every session and the YouTube token
+  for (const [name, v] of [['JWT_SECRET', config.jwtSecret], ['ENCRYPTION_KEY', config.encryptionKey]]) {
+    if (v.length < 32 || /change|example|dev-only|secret/i.test(v)) throw new Error(`Set a strong ${name} in production (generate one with: openssl rand -hex 32)`);
+  }
 }

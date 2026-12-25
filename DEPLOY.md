@@ -102,6 +102,8 @@ Save with Ctrl+O, Enter, Ctrl+X. Then set the site address:
 ```bash
 echo "DOMAIN=myacademy.duckdns.org" > .env
 echo "SITE_NAME=My Academy" >> .env
+echo "DB_VIEWER_PASSWORD=$(openssl rand -base64 18)" >> .env   # for the private database viewer
+chmod 600 .env whish-course-server/.env                   # only you can read the secrets
 ```
 
 ### 6. Start
@@ -138,8 +140,39 @@ chmod +x deploy/backup.sh
 ```
 Keeps 30 days on the server. For off-site copies, download one now and then (next section), or set up `rclone` to Cloudflare R2 or Backblaze B2.
 
+### Security checklist (do these once, before inviting customers)
+
+**Already built in, nothing to do:**
+- Only ports 80/443 (Caddy) face the internet. The app and the database file aren't reachable from outside.
+- HTTPS everywhere with an automatic certificate and HSTS; strict browser security headers (CSP, no sniffing, no framing).
+- Passwords hashed with bcrypt. Sessions are httpOnly cookies that JavaScript can't steal.
+- Login limited to 10 tries per 15 minutes per IP, and an account locks for 15 minutes after 8 wrong passwords.
+- Every database query is parameterised (no SQL injection). All input is validated, and uploads are checked by their real content.
+- Payments verified server-side; access codes are single-use; checkout is off in mock mode.
+- The app container runs as a non-root user, on a read-only filesystem, with no extra Linux privileges and capped memory.
+- The server refuses to start with weak or missing secrets. The YouTube token is stored encrypted.
+- Audit log of admin actions (Studio → Activity log). Logs are size-capped so they can't fill the disk.
+
+**Your part:**
+1. **Turn on 2-step verification** for your **Google account** (it controls the server, the YouTube channel and billing) and your **GitHub account** (it holds the code). This matters more than anything else on this list.
+2. **Allow SSH only through Google's login.** Go to **VPC network → Firewall**, edit the rule **default-allow-ssh**, set *Source IPv4 ranges* to `35.235.240.0/20` (Google's own range), and save. The **SSH** button in the console keeps working; random internet scanners can't reach port 22. If the SSH button ever stops connecting, set the range back to `0.0.0.0/0` for a moment.
+   Also delete the rules **default-allow-rdp** and **default-allow-icmp** if they exist; they aren't needed.
+3. **Lock the secrets files** (on the server, in `/opt/academy`):
+   ```bash
+   chmod 600 .env whish-course-server/.env
+   ```
+4. **Automatic security updates** for the server (Ubuntu usually has this on; this makes sure):
+   ```bash
+   sudo apt-get update && sudo apt-get install -y unattended-upgrades
+   sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+   ```
+5. **Strong, unique admin password** (16+ characters, from a password manager). Give employees their own *employee* accounts, never the admin login, and deactivate an account as soon as someone leaves (Studio → Users).
+6. **Update the site monthly:** `cd /opt/academy && git pull && docker compose pull caddy && docker compose up -d --build`.
+7. **Keep an off-site backup:** download a backup every week or two (*Look at the live database* below). A server-only backup doesn't help if the server is lost.
+8. **Never** open port 8080 or any database port in the Google firewall. The database viewer is reached only through an SSH tunnel (next section).
+
 ### Look at the live database
-The database is a single file inside the server, so you don't connect to it over the internet: you download a copy and open it with the same tools as on your PC ([docs/DATABASE.md](docs/DATABASE.md)).
+Two safe ways: **browse/edit it live through an SSH tunnel** (see [docs/DATABASE.md → Read or edit the live database](docs/DATABASE.md#6-read-or-edit-the-live-database)), or **download a copy** and open it with the same tools as on your PC:
 ```bash
 cd /opt/academy
 docker compose exec app node --disable-warning=ExperimentalWarning src/cli/backup.js

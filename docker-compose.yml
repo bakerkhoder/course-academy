@@ -1,5 +1,12 @@
 # Production: `docker compose up -d --build` on the server.
 # Caddy gets and renews the HTTPS certificate for $DOMAIN automatically.
+# Only Caddy is reachable from the internet (ports 80/443). The app and the database are not.
+
+x-logging: &logging
+  # Cap log files so they can never fill the disk
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
 services:
   app:
     build:
@@ -13,6 +20,14 @@ services:
       PUBLIC_URL: https://${DOMAIN}
     volumes:
       - app-data:/data
+    # Hardening: no root, no extra Linux privileges, read-only filesystem except the data volume
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 200
+    logging: *logging
 
   caddy:
     image: caddy:2-alpine
@@ -23,8 +38,33 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
+      - caddy-config:/config
+    security_opt: [no-new-privileges:true]
+    logging: *logging
     depends_on: [app]
+
+  # Database viewer/editor. NOT started by default and NOT reachable from the internet:
+  # it listens only on the server itself (127.0.0.1) and you reach it through an SSH tunnel.
+  # See docs/DATABASE.md → "Read or edit the live database".
+  #   read-only:  docker compose --profile db up -d --build dbviewer
+  #   editing:    DB_EDIT=1 docker compose --profile db up -d --build dbviewer
+  #   stop:       docker compose --profile db stop dbviewer
+  dbviewer:
+    profiles: [db]
+    build:
+      context: ./deploy
+      dockerfile: dbviewer.Dockerfile
+    environment:
+      SQLITE_WEB_PASSWORD: ${DB_VIEWER_PASSWORD:-}
+      DB_EDIT: ${DB_EDIT:-0}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - app-data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
 
 volumes:
   app-data:
   caddy-data:
+  caddy-config:

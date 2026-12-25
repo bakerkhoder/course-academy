@@ -155,6 +155,12 @@ To restore a backup, stop the app, copy the backup file over `/data/app.db` in t
 - Role checks on the server for every Studio/Admin endpoint (the UI hiding buttons is not the security).
 - A course that customers own cannot be deleted, only archived.
 - Activity log of staff actions. YouTube refresh token stored AES-256-GCM encrypted.
+- An account locks for 15 minutes after 8 wrong passwords (protects against attacks spread over many IPs).
+- Uploaded images are checked by their real file signature, not the type the browser claims.
+- Production refuses to start with missing, short or placeholder `JWT_SECRET` / `ENCRYPTION_KEY`.
+- Docker: the app runs as non-root on a read-only filesystem with all Linux capabilities dropped, memory and process limits, and size-capped logs. Only Caddy (80/443) is exposed.
+- The database is never exposed to the internet; the optional viewer listens on 127.0.0.1 behind an SSH tunnel and a password ([docs/DATABASE.md](docs/DATABASE.md)).
+- Server-side checklist (2-step verification, SSH restricted to Google IAP, automatic updates, file permissions): [DEPLOY.md → Security checklist](DEPLOY.md#security-checklist-do-these-once-before-inviting-customers).
 
 ## Project structure (server)
 

@@ -5,12 +5,31 @@ import { parse, z, email, password } from '../lib/validate.js';
 import {
   hashPassword, verifyPassword, dummyVerify, setSessionCookie, clearSessionCookie, publicUser, requireAuth,
 } from '../lib/auth.js';
-import { badRequest, conflict, unauthorized } from '../lib/errors.js';
+import { HttpError, badRequest, conflict, unauthorized } from '../lib/errors.js';
+
+const tooMany = (msg) => new HttpError(429, msg);
 
 const r = Router();
 
 // Brute-force protection: 10 attempts / 15 min per IP on login & register
-const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts. Please wait a few minutes and try again.' } });
+const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, skip: () => process.env.NODE_ENV === 'test', standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts. Please wait a few minutes and try again.' } });
+
+// Per-account protection against attacks spread over many IPs: 8 wrong passwords for one email
+// within 15 minutes locks that email for 15 minutes (the right password is refused too while locked).
+const failures = new Map(); // email -> { count, first }
+const LOCK_WINDOW = 15 * 60_000, LOCK_AFTER = 8;
+function isLocked(email) {
+  const f = failures.get(email);
+  if (!f) return false;
+  if (Date.now() - f.first > LOCK_WINDOW) { failures.delete(email); return false; }
+  return f.count >= LOCK_AFTER;
+}
+function recordFailure(email) {
+  const f = failures.get(email);
+  if (!f || Date.now() - f.first > LOCK_WINDOW) failures.set(email, { count: 1, first: Date.now() });
+  else f.count++;
+  if (failures.size > 10_000) failures.delete(failures.keys().next().value); // bound memory
+}
 
 r.post('/register', authLimiter, async (req, res) => {
   const body = parse(
@@ -29,9 +48,12 @@ r.post('/register', authLimiter, async (req, res) => {
 
 r.post('/login', authLimiter, async (req, res) => {
   const body = parse(z.object({ email, password: z.string().min(1).max(200) }), req.body);
+  const key = body.email.toLowerCase();
+  if (isLocked(key)) throw tooMany('Too many wrong passwords for this account. Please wait 15 minutes and try again.');
   const user = db().prepare('SELECT * FROM users WHERE email = ?').get(body.email);
   const ok = user ? await verifyPassword(body.password, user.password_hash) : await dummyVerify(body.password);
-  if (!ok) throw unauthorized('Wrong email or password');
+  if (!ok) { recordFailure(key); throw unauthorized('Wrong email or password'); }
+  failures.delete(key);
   if (!user.is_active) throw unauthorized('This account is disabled. Contact support.');
   db().prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").run(user.id);
   setSessionCookie(res, user);

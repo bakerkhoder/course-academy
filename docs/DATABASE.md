@@ -120,8 +120,58 @@ npm run create-admin -- you@example.com "Your Name" "a-long-strong-password"
 
 ---
 
-## 5. The live database (Google Cloud)
+## 5. Why SQLite isn't "connected to" like PostgreSQL or MySQL
 
-You don't connect to the live database over the internet; that would mean exposing it. Instead you **download a backup copy** and open it with the tools above. The steps are in [DEPLOY.md → *Look at the live database*](../DEPLOY.md#look-at-the-live-database). In short: run a backup on the server, then use *Download file* in the browser SSH window.
+**PostgreSQL, MySQL and SQL Server are servers.** A database program runs all the time and listens on a network port (5432, 3306, …). Tools like DBeaver or pgAdmin connect to that port with a username and password, from anywhere the port is reachable.
 
-To put a database **onto** the server (e.g. replace it with a cleaned copy), see DEPLOY.md step 8.
+**SQLite is not a server. It's a file.** The app opens `app.db` directly, the way Word opens a document. Nothing listens on a port, so there is nothing to connect to from your PC. That's the reason it costs $0, needs no setup, and is fast for a site of this size. You can still read and edit it live: you just reach it **through the server**, not over the open internet.
+
+And even with PostgreSQL, a well-run site **never** exposes the database port to the internet. Exposed database ports are one of the most attacked things online: bots try passwords on them around the clock. Professionals reach production databases through an **SSH tunnel** or a private network, which is exactly what section 6 sets up. So you get the same experience as with PostgreSQL, the safe way.
+
+| | SQLite (this site) | PostgreSQL / MySQL |
+|---|---|---|
+| What it is | one file | a separate server program |
+| Cost / setup | $0, nothing to run | extra memory, or $7–25/month as a hosted service |
+| Read/edit live from your PC | yes, via SSH tunnel (section 6) | yes, via SSH tunnel or private network (should never be open to the internet) |
+| Good for | one server, up to thousands of students | many servers, very heavy write traffic |
+
+If the site ever outgrows SQLite, moving to PostgreSQL is a contained change in the server code; the website and your workflow stay the same.
+
+---
+
+## 6. Read or edit the live database
+
+You get a website for the database (tables, rows, search, editing, SQL) that only **you** can open. It runs on the server but listens **only on the server itself**, so nobody on the internet can reach it. Your PC reaches it through an encrypted SSH tunnel that needs your Google login, and it also asks for its own password.
+
+**One-time setup on your PC:** install the Google Cloud CLI (PowerShell):
+```powershell
+winget install Google.CloudSDK
+gcloud init        # sign in with your Google account and pick the project
+```
+
+**Each time you want to look:**
+1. Start the viewer on the server (in the console's SSH window, in `/opt/academy`):
+   ```bash
+   docker compose --profile db up -d --build dbviewer           # read-only
+   # or, only when you need to change something:
+   DB_EDIT=1 docker compose --profile db up -d --build dbviewer  # can edit
+   ```
+2. Open the tunnel from your PC (PowerShell), and leave this window open:
+   ```powershell
+   gcloud compute ssh academy --zone us-central1-a --tunnel-through-iap -- -N -L 8080:localhost:8080
+   ```
+   Use your VM's real zone. On first use it creates an SSH key for you; if it asks to enable the "IAP" API, answer yes. `--tunnel-through-iap` goes through Google's login, which is why it still works after step 2 of the security checklist closed SSH to everyone else.
+3. In your browser, open **http://localhost:8080**. Log in with the `DB_VIEWER_PASSWORD` from the server's `/opt/academy/.env` (show it with `cat /opt/academy/.env`).
+   You can browse every table, see its structure and indexes, filter rows, run SQL, and (in edit mode) insert, update or delete rows.
+4. **When you're done, stop it**, then close the tunnel window:
+   ```bash
+   docker compose --profile db stop dbviewer
+   ```
+
+**Rules for editing live data:**
+- First take a backup: `docker compose exec app node --disable-warning=ExperimentalWarning src/cli/backup.js`.
+- Prefer the website (Studio) for anything it can do: it applies the business rules and writes the audit log. Use direct edits for fixes the website can't do.
+- Never change `password_hash`, `token_version` or the `settings` rows by hand. Use **Studio → Users → Reset password**, or `create-admin`.
+- Use read-only mode unless you're about to change something, and stop the viewer afterwards.
+
+**Prefer DBeaver or DB Browser on your PC?** Download a copy of the database instead (DEPLOY.md → *Look at the live database*) and open it locally. That's ideal for reports, since nothing you do can affect the live site.

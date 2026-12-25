@@ -148,6 +148,28 @@ test('staff can add reviews on behalf of people; customer reviews are delete-onl
   assert.equal((await bob('GET', `/api/courses/${slug}`)).body.reviews.length, 1);
 });
 
+test('an account locks after repeated wrong passwords, even from many IPs', async () => {
+  const c = client();
+  assert.equal((await c('POST', '/api/auth/register', { name: 'Lock', email: 'lock@t.local', password: 'password123' })).status, 201);
+  let last;
+  for (let i = 0; i < 8; i++) last = await client()('POST', '/api/auth/login', { email: 'lock@t.local', password: 'wrong-' + i });
+  assert.ok([401, 429].includes(last.status));
+  const locked = await client()('POST', '/api/auth/login', { email: 'lock@t.local', password: 'password123' });
+  assert.equal(locked.status, 429);
+});
+
+test('image uploads must really be images', async () => {
+  const cookieRes = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@t.local', password: 'Admin12345!' }) });
+  const cookie = cookieRes.headers.get('set-cookie').split(';')[0];
+  const send = async (bytes) => {
+    const fd = new FormData();
+    fd.append('image', new Blob([bytes], { type: 'image/png' }), 'x.png');
+    return (await fetch(base + '/api/studio/uploads/image', { method: 'POST', headers: { Cookie: cookie }, body: fd })).status;
+  };
+  assert.equal(await send(new TextEncoder().encode('<script>alert(1)</script>')), 400);
+  assert.equal(await send(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])), 201);
+});
+
 test('deactivated users are signed out immediately', async () => {
   const users = (await admin('GET', '/api/admin/users?q=bob')).body.users;
   await admin('PATCH', `/api/admin/users/${users[0].id}`, { isActive: false });

@@ -299,6 +299,13 @@ const imageUpload = multer({
 
 r.post('/uploads/image', staff, imageUpload.single('image'), (req, res) => {
   if (!req.file) throw badRequest('Use a JPG, PNG or WebP image under 5 MB');
+  // The browser-declared type can be faked: check the file's real signature and delete anything else
+  const head = Buffer.alloc(12);
+  const fd = fs.openSync(req.file.path, 'r');
+  try { fs.readSync(fd, head, 0, 12, 0); } finally { fs.closeSync(fd); }
+  const real = head.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) || head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    || (head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP');
+  if (!real) { fs.unlinkSync(req.file.path); throw badRequest('That file is not a real JPG, PNG or WebP image'); }
   res.status(201).json({ url: `/uploads/${req.file.filename}` });
 });
 
