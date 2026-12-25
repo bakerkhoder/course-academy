@@ -387,3 +387,54 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 /* Charts keep their left-to-right geometry; their Arabic labels still read correctly */
 [dir='rtl'] .recharts-wrapper { direction: ltr; }
 .lang-btn { font-weight: 700; min-width: 44px; }
+
+/* ===== Our own player over YouTube: students never see or touch YouTube's interface ===== */
+.stage.player { outline: none; }
+.stage.player .yt-host { position: absolute; inset: 0; pointer-events: none; }
+.stage.player .yt-host iframe { pointer-events: none; }
+.stage.player .frame { overflow: hidden; }
+.stage.player .shield { position: absolute; inset: 0; z-index: 3; cursor: pointer; background: transparent; }
+.stage.player .edge { position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none; background: #000; }
+.stage.player .edge.top { top: 0; bottom: auto; width: auto; height: max(64px, 13%); }
+.stage.player .edge.bottom { top: auto; bottom: 0; width: auto; height: max(72px, 16%); }
+.stage.player .buffering { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.stage.player .cover {
+  position: absolute; inset: 0; z-index: 6; border: 0; padding: 0; cursor: pointer; color: #fff;
+  background: #000 center / cover no-repeat; display: grid; place-items: center; font: inherit;
+}
+.stage.player .cover::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,.15), rgba(0,0,0,.6)); }
+.stage.player .cover .big-play {
+  position: relative; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--grad); box-shadow: 0 12px 40px -8px rgba(197, 108, 240, .8); transition: transform .2s;
+}
+.stage.player .cover:hover .big-play { transform: scale(1.08); }
+.stage.player .cover .cover-title { position: absolute; left: 16px; right: 16px; bottom: 64px; font-weight: 700; font-size: 1.05rem; text-shadow: 0 2px 8px rgba(0,0,0,.8); text-align: center; }
+.stage.player .watermark { z-index: 7; }
+.stage.player .controls {
+  position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: auto; z-index: 8; padding: 28px 12px 8px;
+  background: linear-gradient(transparent, rgba(0,0,0,.78)); transition: opacity .25s; color: #fff;
+}
+.stage.player.idle-ui .controls { opacity: 0; pointer-events: none; }
+.stage.player.idle-ui { cursor: none; }
+.stage.player .controls .bar { display: flex; align-items: center; gap: 4px; }
+.stage.player .ctl { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.stage.player .ctl:hover:not(:disabled) { background: rgba(255,255,255,.14); }
+.stage.player .ctl.speed { width: auto; padding: 0 8px; font-weight: 700; font-size: .85rem; }
+.stage.player .time { font: 600 .8rem var(--mono); margin-inline-start: 6px; white-space: nowrap; }
+.stage.player input[type='range'] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+.stage.player .seek { width: 100%; height: 16px; margin: 0 0 2px; display: block;
+  --track: linear-gradient(90deg, #c56cf0 var(--pct, 0%), rgba(255,255,255,.3) var(--pct, 0%)); }
+.stage.player .seek::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--track); }
+.stage.player .seek::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+.stage.player .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.stage.player .seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.stage.player .vol { width: 70px; height: 16px; }
+.stage.player .vol::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.5); }
+.stage.player .vol::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.5); }
+.stage.player .vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: #fff; }
+.stage.player .vol::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+@media (max-width: 520px) { .stage.player .vol { display: none; } }
+/* Full screen: the whole stage, video centred in its own shape */
+.stage.player:fullscreen, .stage.player.is-fs { --maxh: 100vh; border-radius: 0; padding: 0; }
+.stage.player.is-fs:not(:fullscreen) { position: fixed; inset: 0; z-index: 1000; }
+.stage.player:fullscreen .frame, .stage.player.is-fs .frame { border-radius: 0; }
