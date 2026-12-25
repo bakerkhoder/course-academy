@@ -1,0 +1,101 @@
+# CI: every push and pull request is tested (server tests, lint, translations, build).
+# CD: a push to main (e.g. merging the enhancements branch) deploys to the Google Cloud server,
+#     but only after every check passed. Setup steps: docs/CI-CD.md
+name: CI/CD
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button: re-deploy main by hand
+
+# Never run two deploys at once; a newer push waits for the running one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            whish-course-server/package-lock.json
+            whish-course-frontend/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci --prefix whish-course-server
+          npm ci --prefix whish-course-frontend
+
+      - name: Server tests
+        run: npm test
+
+      - name: Lint website
+        working-directory: whish-course-frontend
+        run: npx eslint src --quiet
+
+      - name: Every text has an Arabic translation
+        run: npm run i18n:check
+
+      - name: Build website
+        run: npm run build
+
+      - name: Known vulnerabilities in server dependencies
+        run: npm audit --prefix whish-course-server --omit=dev --audit-level=high
+
+  deploy:
+    name: Deploy to production
+    needs: test
+    # Only pushes to main, and only once the server is configured (repository variables set)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCE_INSTANCE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # lets GitHub prove its identity to Google without a stored Google key
+    steps:
+      - name: Sign in to Google Cloud (Workload Identity Federation, no Google keys stored)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Open a private tunnel to the server (through Google; port 22 stays closed to the internet)
+        run: |
+          gcloud compute start-iap-tunnel "${{ vars.GCE_INSTANCE }}" 22 --local-host-port=localhost:2222 \
+            --project "${{ vars.GCP_PROJECT }}" --zone "${{ vars.GCE_ZONE }}" > "$RUNNER_TEMP/tunnel.log" 2>&1 &
+          for i in $(seq 1 30); do nc -z localhost 2222 && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/tunnel.log"; exit 1
+
+      - name: Deploy this exact commit (the key can only run deploy/ci-deploy.sh)
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/key"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          ssh -i "$RUNNER_TEMP/key" -p 2222 -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            "${{ vars.DEPLOY_USER }}@localhost" "${{ github.sha }}"
+
+      - name: Check the live site answers
+        if: vars.SITE_URL != ''
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "${{ vars.SITE_URL }}/api/health"; then echo; echo "Live site is healthy"; exit 0; fi
+            sleep 10
+          done
+          echo "Live site did not answer"; exit 1

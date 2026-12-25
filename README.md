@@ -64,6 +64,12 @@ npm run create-admin -- you@yourdomain.com "Your Name" "a-long-strong-password"
 Remove all demo data (a backup is written first): `npm run clear-data -- --yes`.
 How to open the database, its tables and relationships: [docs/DATABASE.md](docs/DATABASE.md).
 
+## Buying without an account, and the device limit
+
+- **No sign-up needed to buy.** A visitor who clicks *Pay with Whish*, *Enroll* or redeems a code is asked only for name, email, an optional phone and an optional "send me news" tick. They are signed in on that device straight away and can add a password later in **Account** to watch on other devices. An email that already has an account must sign in instead, so nobody can get into someone else's courses by typing their email.
+- **Contacts for later:** Studio → Users shows who agreed to receive news, filters them, and exports name / email / phone / consent as CSV. People can switch news off in Account at any time.
+- **Device limit:** a customer account can be signed in on `MAX_DEVICES` devices at once (set in `whish-course-server/.env`, default **2**). Signing in on another device signs out the one used least recently, which makes sharing an account impractical. Students see and sign out their devices in Account; admins see each person's devices and can sign them out everywhere (Studio → Users). Staff accounts are not limited.
+
 ## Languages (English / Arabic)
 
 The whole site — customer pages, Studio and server messages — is available in **English and Arabic** with a full right-to-left layout. Visitors switch with the **EN / ع** button in the top bar; the choice is remembered, and Arabic-language browsers start in Arabic.
@@ -109,6 +115,8 @@ Each code works **once**: the redeem is atomic, so two simultaneous attempts can
 **Protection, honestly.** Lesson video IDs are only sent to signed-in, enrolled users (or for preview lessons). The player shows a moving watermark with the viewer's email to discourage screen recording. But an unlisted YouTube video can still be shared by someone who digs out its ID. That is the trade-off for free hosting. If that ever matters, switch to a paid private host such as Bunny Stream (about $1/month for small catalogs). Only the player component and the lesson's video ID field would change.
 
 ## Deploy (about $75–100 per year)
+
+**Automatic deploys:** work on the `enhancements` branch; merging into `main` runs the checks and deploys. Setup: [docs/CI-CD.md](docs/CI-CD.md).
 
 **Cheapest options first (demo from your PC, or Google Cloud e2-micro 24/7 for $0–4/month): see [DEPLOY.md](DEPLOY.md).** The steps below are the paid-server version.
 

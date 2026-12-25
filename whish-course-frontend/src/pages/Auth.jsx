@@ -60,11 +60,11 @@ export function Register() {
   const { register } = useAuth();
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', marketingOptIn: false });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -87,6 +87,7 @@ export function Register() {
         <Field label={t('Email')} error={errors.email}><input className="input" dir="ltr" type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></Field>
         <Field label={t('Phone (optional)')} hint={t('Helps us reach you about Whish payments')} error={errors.phone}><input className="input" dir="ltr" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
         <Field label={t('Password')} hint={t('At least 8 characters')} error={errors.password}><input className="input" dir="ltr" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} /></Field>
+        <label className="check"><input type="checkbox" checked={form.marketingOptIn} onChange={set('marketingOptIn')} /> {t('Send me news about new courses (optional)')}</label>
         {error && !Object.keys(errors).length && <div className="badge bad" style={{ height: 'auto', padding: '8px 12px' }}>{error}</div>}
         <button className="btn primary lg block" disabled={busy}>{busy ? t('Creating…') : t('Create account')}</button>
         <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>{t('Already have an account?')} <Link to="/login" className="grad-text"><b>{t('Sign in')}</b></Link></p>

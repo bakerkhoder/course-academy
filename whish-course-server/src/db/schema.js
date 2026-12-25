@@ -151,4 +151,20 @@ export const migrations = [
   ALTER TABLE reviews_v2 RENAME TO reviews;
   CREATE INDEX idx_reviews_course ON reviews(course_id, created_at);
   `,
+  // v3: one row per signed-in device (device limit), guest checkout and contact consent
+  `
+  ALTER TABLE users ADD COLUMN signup_method TEXT NOT NULL DEFAULT 'password';
+  ALTER TABLE users ADD COLUMN marketing_opt_in INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN marketing_opt_in_at TEXT;
+
+  CREATE TABLE sessions (
+    id           TEXT PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device       TEXT NOT NULL DEFAULT '',
+    ip           TEXT,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_sessions_user ON sessions(user_id, last_seen_at);
+  `,
 ];

@@ -26,6 +26,8 @@ export const config = {
   // Used to encrypt stored third‑party tokens (YouTube refresh token)
   encryptionKey: required('ENCRYPTION_KEY', 'dev-only-encryption-key-change-me'),
   sessionDays: Number(env.SESSION_DAYS || 14),
+  // How many devices one customer account may be signed in on at once (staff are not limited)
+  maxDevices: Math.max(1, Number(env.MAX_DEVICES || 2)),
   currency: env.CURRENCY || 'USD',
   staticDir: env.STATIC_DIR ? path.resolve(env.STATIC_DIR) : null,
 
