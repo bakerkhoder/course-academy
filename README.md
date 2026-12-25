@@ -61,6 +61,9 @@ cd whish-course-server
 npm run create-admin -- you@yourdomain.com "Your Name" "a-long-strong-password"
 ```
 
+Remove all demo data (a backup is written first): `npm run clear-data -- --yes`.
+How to open the database, its tables and relationships: [docs/DATABASE.md](docs/DATABASE.md).
+
 ## Payments
 
 ### Whish
@@ -99,7 +102,7 @@ Each code works **once**: the redeem is atomic, so two simultaneous attempts can
 
 ## Deploy (about $75–100 per year)
 
-**Free options first (demo from your PC, or Oracle Cloud Always Free 24/7): see [DEPLOY.md](DEPLOY.md).** The steps below are the paid-server version.
+**Cheapest options first (demo from your PC, or Google Cloud e2-micro 24/7 for $0–4/month): see [DEPLOY.md](DEPLOY.md).** The steps below are the paid-server version.
 
 | Item | Example | Approx. cost |
 |---|---|---|
@@ -169,6 +172,6 @@ src/
     studio.js       course and lesson management, uploads, YouTube connect
     admin.js        users, codes, payments, analytics, audit
   seed.js           demo data
-  cli/              create-admin, backup
+  cli/              create-admin, backup, clear-data
 test/api.test.js    integration tests for the security-critical flows
 ```

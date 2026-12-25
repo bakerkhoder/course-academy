@@ -90,7 +90,8 @@ r.get('/:slug', (req, res) => {
 
   const reviews = db()
     .prepare(
-      `SELECT rv.id, rv.rating, rv.comment, rv.created_at, u.name FROM reviews rv JOIN users u ON u.id = rv.user_id
+      `SELECT rv.id, rv.rating, rv.comment, rv.created_at, COALESCE(rv.author_name, u.name) AS name
+       FROM reviews rv LEFT JOIN users u ON u.id = rv.user_id
        WHERE rv.course_id = ? ORDER BY rv.created_at DESC LIMIT 50`,
     )
     .all(course.id);

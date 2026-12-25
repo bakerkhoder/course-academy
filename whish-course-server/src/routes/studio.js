@@ -179,6 +179,71 @@ r.put('/courses/:id/lessons/order', staff, (req, res) => {
   res.json({ ok: true });
 });
 
+/* ---------------- reviews ---------------- */
+// Staff can add reviews on behalf of people who sent feedback another way (name + rating + comment),
+// edit those, and remove any review (moderation). Customer-written reviews are never edited by staff.
+
+const reviewInput = z.object({
+  authorName: z.string().trim().min(2, 'Enter the person\'s name').max(80),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(2000).default(''),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').optional().or(z.literal('')),
+});
+
+function loadReviewForEdit(req, id) {
+  const rv = db().prepare('SELECT * FROM reviews WHERE id = ?').get(id);
+  if (!rv) throw notFound('Review not found');
+  loadCourseForEdit(req, rv.course_id);
+  return rv;
+}
+
+r.get('/courses/:id/reviews', staff, (req, res) => {
+  const c = loadCourseForEdit(req, parse(idParam, req.params.id));
+  const rows = db()
+    .prepare(
+      `SELECT rv.id, rv.rating, rv.comment, rv.created_at, rv.user_id, rv.author_name, u.name AS user_name, u.email, a.name AS added_by_name
+       FROM reviews rv LEFT JOIN users u ON u.id = rv.user_id LEFT JOIN users a ON a.id = rv.added_by
+       WHERE rv.course_id = ? ORDER BY rv.created_at DESC, rv.id DESC`,
+    )
+    .all(c.id);
+  res.json({
+    reviews: rows.map((x) => ({
+      id: x.id, rating: x.rating, comment: x.comment, createdAt: x.created_at,
+      name: x.author_name ?? x.user_name, email: x.user_id ? x.email : null,
+      source: x.user_id ? 'customer' : 'staff', addedBy: x.added_by_name || null,
+    })),
+  });
+});
+
+r.post('/courses/:id/reviews', staff, (req, res) => {
+  const c = loadCourseForEdit(req, parse(idParam, req.params.id));
+  const b = parse(reviewInput, req.body);
+  const info = db()
+    .prepare(`INSERT INTO reviews (course_id, rating, comment, author_name, added_by, created_at)
+              VALUES (?,?,?,?,?, COALESCE(?, datetime('now')))`)
+    .run(c.id, b.rating, b.comment, b.authorName, req.user.id, b.date ? `${b.date} 12:00:00` : null);
+  audit(req, 'review.add', 'review', Number(info.lastInsertRowid), { course: c.id, name: b.authorName });
+  res.status(201).json({ id: Number(info.lastInsertRowid) });
+});
+
+r.put('/reviews/:id', staff, (req, res) => {
+  const rv = loadReviewForEdit(req, parse(idParam, req.params.id));
+  if (rv.user_id) throw forbidden('Reviews written by customers cannot be edited, only removed');
+  const b = parse(reviewInput, req.body);
+  db()
+    .prepare('UPDATE reviews SET rating=?, comment=?, author_name=?, created_at=COALESCE(?, created_at) WHERE id=?')
+    .run(b.rating, b.comment, b.authorName, b.date ? `${b.date} 12:00:00` : null, rv.id);
+  audit(req, 'review.edit', 'review', rv.id, { name: b.authorName });
+  res.json({ ok: true });
+});
+
+r.delete('/reviews/:id', staff, (req, res) => {
+  const rv = loadReviewForEdit(req, parse(idParam, req.params.id));
+  db().prepare('DELETE FROM reviews WHERE id = ?').run(rv.id);
+  audit(req, 'review.delete', 'review', rv.id, { course: rv.course_id, source: rv.user_id ? 'customer' : 'staff' });
+  res.json({ ok: true });
+});
+
 /* ---------------- file uploads ---------------- */
 
 const tmpDir = path.join(config.dataDir, 'tmp');

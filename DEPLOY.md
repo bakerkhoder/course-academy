@@ -5,7 +5,7 @@ Three stages, same code each time:
 | Stage | Where | Cost | Good for |
 |---|---|---|---|
 | **A. Demo today** | Your own PC + Cloudflare Tunnel | Free | Showing the site to a few people. Only online while your PC is on. |
-| **B. Free launch** | Oracle Cloud "Always Free" server + free DuckDNS address | Free | Real customers, online 24/7 |
+| **B. Launch** | Google Cloud e2-micro server + free DuckDNS address | $0–4 / month (first 90 days covered by the $300 trial credit) | Real customers, online 24/7 |
 | **C. Paid** | Hetzner / DigitalOcean server + your own domain | ≈ $75–100 / year | Reliability, your own .com |
 
 Free hosts checked and **not** suitable for this app (as of Dec 2026):
@@ -40,51 +40,53 @@ Your current data (`whish-course-server/data/app.db`) is what people will see. U
 
 ---
 
-## B. Free 24/7 launch on Oracle Cloud
+## B. Launch on Google Cloud (cheapest: e2-micro)
+
+**What it costs (Dec 2026):** the **e2-micro** machine and a **30 GB standard disk** are in Google's *Always Free* tier, but **only in `us-central1`, `us-west1` or `us-east1`**. The public IPv4 address may add about **$3.65/month**: Google's free-tier page says it's free, but some users report being billed. New accounts get a **$300 credit for 90 days**, which covers your test month whatever happens. Videos stream from YouTube, not from your server, so traffic stays tiny.
+
+Traps that make the "free" machine cost money, so pick exactly these:
+- Region **us-central1** (or us-west1 / us-east1). Any other region is billed.
+- Disk type **Standard persistent disk**. The default "Balanced" costs about $3/month.
+- Machine **e2-micro** (1 GB memory). e2-small (2 GB) is smoother but about $12/month.
+
+There is no annual plan to choose here: Google bills monthly for what you use. Later, a **1-year committed-use discount** can lower the price of a bigger machine.
 
 ### 1. Create the server
-1. Sign up at **cloud.oracle.com/free**. A card is needed for identity checks; Always Free resources are not charged. Pick a **home region** near your customers; you can't change it later.
-2. **Compute → Instances → Create instance**
-   - Image: **Ubuntu 24.04**
-   - Shape: **Ampere → VM.Standard.A1.Flex**, **1 OCPU, 6 GB** (the free allowance is 2 OCPU / 12 GB total; check *Governance → Limits*).
-     If it says "out of capacity", try again later, try another availability domain, or use **VM.Standard.E2.1.Micro** (also free, 1 GB; add swap, see below).
-   - **Add SSH keys:** let it generate a key pair and download the private key.
-   - Create, then note the **Public IP address**.
-3. **Open the web ports:** instance → Subnet → Security List → **Add Ingress Rules**: source `0.0.0.0/0`, TCP, destination ports **80** and **443**.
+1. Go to **console.cloud.google.com**. You can use the same project as your YouTube keys. Activate billing (a card is needed; the trial credit is applied).
+2. **Compute Engine → VM instances → Create instance** (enable the Compute Engine API if asked):
+   - Name: `academy` · Region **us-central1** · Zone any
+   - Machine: **E2 → e2-micro**
+   - **OS and storage → Change:** **Ubuntu 24.04 LTS (x86/64)**, disk type **Standard persistent disk**, size **30 GB**
+   - **Networking:** tick **Allow HTTP traffic** and **Allow HTTPS traffic**
+   - Create, then note the **External IP**.
+3. Make the IP permanent so it doesn't change on restart: **VPC network → IP addresses**, find the external IP, choose **⋮ → Promote to static IP address**. While the VM uses it, this costs the same as the normal IP. Release it if you ever delete the VM, or it's billed while unused.
+4. **Budget alert** (recommended): **Billing → Budgets & alerts → Create budget**, $10/month, with email alerts at 50% and 90%.
 
 ### 2. Get a free address (DuckDNS)
 1. Go to **duckdns.org**, sign in, create a subdomain (e.g. `myacademy` → `myacademy.duckdns.org`).
-2. Put your server's **public IP** in "current ip" and click **update ip**.
+2. Put your server's **external IP** in "current ip" and click **update ip**.
 
 ### 3. Prepare the server
-Connect via SSH (Windows PowerShell):
-```powershell
-ssh -i C:\path\to\private-key.key ubuntu@YOUR_PUBLIC_IP
-```
-Then on the server:
+Click **SSH** next to the VM in the console; a terminal opens in the browser with no keys to manage. Then:
 ```bash
-# Oracle's Ubuntu image blocks ports in its own firewall too: open 80/443
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-sudo netfilter-persistent save
-
 # Docker
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu && newgrp docker
+sudo usermod -aG docker $USER && newgrp docker
 
-# Only on the 1 GB Micro shape: add 2 GB swap so the build has enough memory
+# e2-micro has 1 GB memory: add 2 GB swap so building the site doesn't run out
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
+Google's firewall rules from step 1 already open ports 80 and 443, so no `iptables` commands are needed.
 
 ### 4. Put the code on the server
-Easiest: push the project to a **private GitHub repository**, then on the server:
+Push the project to a **private GitHub repository** (see the README), then on the server:
 ```bash
-sudo mkdir -p /opt/academy && sudo chown ubuntu /opt/academy
+sudo mkdir -p /opt/academy && sudo chown $USER /opt/academy
 git clone https://github.com/YOUR_USER/YOUR_REPO.git /opt/academy
 cd /opt/academy
 ```
-(`.gitignore` already keeps `.env`, `node_modules` and the database out of git.)
+GitHub asks for a username and a **personal access token** (github.com → Settings → Developer settings → Personal access tokens → *Fine-grained*, read-only access to this one repo) instead of your password.
 
 ### 5. Configure
 ```bash
@@ -96,7 +98,7 @@ Fill in:
 - `WHISH_MODE=mock` (until Whish is ready; checkout stays off, codes work).
 - `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET`: same values as on your PC.
 
-Then the site address:
+Save with Ctrl+O, Enter, Ctrl+X. Then set the site address:
 ```bash
 echo "DOMAIN=myacademy.duckdns.org" > .env
 echo "SITE_NAME=My Academy" >> .env
@@ -104,49 +106,68 @@ echo "SITE_NAME=My Academy" >> .env
 
 ### 6. Start
 ```bash
-docker compose up -d --build        # first build takes a few minutes
+docker compose up -d --build        # first build takes 5–10 minutes on e2-micro
 docker compose logs -f app          # Ctrl+C to stop watching
 ```
 Caddy gets the HTTPS certificate automatically. Open **https://myacademy.duckdns.org**.
 
-Create your admin account:
+Create your admin account (the server starts with an **empty database**, with no demo data):
 ```bash
 docker compose exec app node --disable-warning=ExperimentalWarning src/cli/create-admin.js you@example.com "Your Name" "a-long-strong-password"
 ```
 
 ### 7. YouTube on the live site
-1. Google Cloud Console → Credentials → your OAuth client → **Authorized redirect URIs** → add
+1. Google Cloud Console → **APIs & Services → Credentials** → your OAuth client → **Authorized redirect URIs** → add
    `https://myacademy.duckdns.org/api/admin/youtube/oauth/callback` → Save.
 2. On the live site: **Studio → Settings → Connect YouTube channel**. The connection on your PC is stored in your PC's database, so the server needs its own.
 
 ### 8. Bring your existing courses (optional)
-To move your PC's data instead of starting empty, stop the server on your PC and copy the database into the server's data volume:
+Usually you start clean on the server. To move your PC's database instead, stop the server on your PC first. Then, in the browser SSH window, use **⚙ → Upload file** to send `whish-course-server/data/app.db`. It lands in your home folder. Then:
 ```bash
-# on your PC (Git Bash)
-scp -i /c/path/to/private-key.key whish-course-server/data/app.db ubuntu@YOUR_PUBLIC_IP:/tmp/app.db
-# on the server
+cd /opt/academy
 docker compose stop app
-docker compose cp /tmp/app.db app:/data/app.db
+docker compose cp ~/app.db app:/data/app.db
 docker compose start app
 ```
-⚠️ This includes the demo users and test data. Reset them first, or start clean and re-create your courses.
+⚠️ Run `npm run clear-data -- --yes` on your PC first if you don't want the demo data on the live site (see [docs/DATABASE.md](docs/DATABASE.md)).
 
 ### 9. Nightly backups
 ```bash
 chmod +x deploy/backup.sh
-(crontab -l 2>/dev/null; echo "15 3 * * * /opt/academy/deploy/backup.sh >> /var/log/academy-backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "15 3 * * * /opt/academy/deploy/backup.sh >> /tmp/academy-backup.log 2>&1") | crontab -
 ```
-Keeps 30 days on the server. For off-site copies, install `rclone` and configure a remote named `offsite` (Cloudflare R2 or Backblaze B2 free tier).
+Keeps 30 days on the server. For off-site copies, download one now and then (next section), or set up `rclone` to Cloudflare R2 or Backblaze B2.
+
+### Look at the live database
+The database is a single file inside the server, so you don't connect to it over the internet: you download a copy and open it with the same tools as on your PC ([docs/DATABASE.md](docs/DATABASE.md)).
+```bash
+cd /opt/academy
+docker compose exec app node --disable-warning=ExperimentalWarning src/cli/backup.js
+mkdir -p ~/backups && docker compose cp app:/data/backups/. ~/backups/
+ls ~/backups
+```
+Then **⚙ → Download file** in the SSH window, and enter e.g. `/home/YOUR_USER/backups/app-2027-01-05-10-30.db`. The copy is a consistent snapshot, safe to take while customers are using the site.
 
 ### Updating later
 ```bash
 cd /opt/academy && git pull && docker compose up -d --build
 ```
 
+### Alternative: Oracle Cloud Always Free
+Oracle's free Ampere server (up to 2 CPUs / 12 GB) is more powerful and costs nothing, but sign-up and capacity are less predictable. The steps are the same except:
+- create the instance under **Compute → Instances** with **Ubuntu 24.04** and **VM.Standard.A1.Flex**;
+- open ports 80/443 in the subnet's **Security List**;
+- run these on the server before installing Docker:
+  ```bash
+  sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  sudo netfilter-persistent save
+  ```
+
 ---
 
 ## C. Moving to a paid server later
-Same steps 3–9 on a Hetzner or DigitalOcean Ubuntu server. Then:
-1. Copy the latest backup from the Oracle server to the new one (step 8).
+Same steps 3–9 on a bigger Google Cloud machine (e.g. e2-small, about $12/month) or a Hetzner / DigitalOcean Ubuntu server. Then:
+1. Download the latest backup from the old server (*Look at the live database*) and upload it to the new one (step 8).
 2. Point your domain (or the DuckDNS name) to the new IP.
 3. Update `DOMAIN` in `.env` and the Google redirect URI.

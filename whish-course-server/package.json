@@ -14,7 +14,8 @@
     "seed": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js",
     "create-admin": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli/create-admin.js",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli/backup.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "clear-data": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli/clear-data.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

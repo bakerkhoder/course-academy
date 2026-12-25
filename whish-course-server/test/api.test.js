@@ -129,6 +129,25 @@ test('progress, reviews and analytics', async () => {
   assert.equal(f.body.lessons[1].completed, 1);
 });
 
+test('staff can add reviews on behalf of people; customer reviews are delete-only', async () => {
+  const add = await admin('POST', `/api/studio/courses/${courseId}/reviews`, { authorName: 'Rami K.', rating: 4, comment: 'Sent by WhatsApp', date: '2026-11-02' });
+  assert.equal(add.status, 201);
+  assert.equal((await admin('POST', `/api/studio/courses/${courseId}/reviews`, { authorName: '', rating: 9 })).status, 400);
+  assert.equal((await alice('POST', `/api/studio/courses/${courseId}/reviews`, { authorName: 'Fake', rating: 5 })).status, 403);
+  const pub = await bob('GET', `/api/courses/${slug}`);
+  const mine = pub.body.reviews.find((r) => r.name === 'Rami K.');
+  assert.equal(mine.rating, 4);
+  assert.ok(mine.createdAt.startsWith('2026-11-02'));
+  assert.equal(pub.body.course.reviewCount, 2);
+  const list = await admin('GET', `/api/studio/courses/${courseId}/reviews`);
+  const cust = list.body.reviews.find((r) => r.source === 'customer');
+  assert.equal(cust.name, 'Alice');
+  assert.equal((await admin('PUT', `/api/studio/reviews/${cust.id}`, { authorName: 'X', rating: 1 })).status, 403);
+  assert.equal((await admin('PUT', `/api/studio/reviews/${add.body.id}`, { authorName: 'Rami Khalil', rating: 5, comment: 'Edited' })).status, 200);
+  assert.equal((await admin('DELETE', `/api/studio/reviews/${add.body.id}`)).status, 200);
+  assert.equal((await bob('GET', `/api/courses/${slug}`)).body.reviews.length, 1);
+});
+
 test('deactivated users are signed out immediately', async () => {
   const users = (await admin('GET', '/api/admin/users?q=bob')).body.users;
   await admin('PATCH', `/api/admin/users/${users[0].id}`, { isActive: false });

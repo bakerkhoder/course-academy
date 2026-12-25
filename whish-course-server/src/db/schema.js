@@ -131,4 +131,24 @@ export const migrations = [
     value TEXT NOT NULL
   );
   `,
+  // v2: reviews can be added by staff on behalf of a person (no account): author_name + added_by
+  `
+  CREATE TABLE reviews_v2 (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    course_id   INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    rating      INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment     TEXT NOT NULL DEFAULT '',
+    author_name TEXT,
+    added_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (user_id, course_id),
+    CHECK (user_id IS NOT NULL OR author_name IS NOT NULL)
+  );
+  INSERT INTO reviews_v2 (id, user_id, course_id, rating, comment, created_at)
+    SELECT id, user_id, course_id, rating, comment, created_at FROM reviews;
+  DROP TABLE reviews;
+  ALTER TABLE reviews_v2 RENAME TO reviews;
+  CREATE INDEX idx_reviews_course ON reviews(course_id, created_at);
+  `,
 ];

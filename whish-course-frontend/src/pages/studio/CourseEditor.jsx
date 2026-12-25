@@ -9,6 +9,7 @@ import { clock, ratioLabel } from '../../lib/format';
 import { probeVideoFile } from '../../lib/youtube';
 import { Field, Modal, PageLoader, StatusBadge } from '../../components/ui';
 import { VideoPreview } from '../../components/VideoPlayer';
+import CourseReviews from './CourseReviews';
 
 const RATIOS = [['16:9', 16 / 9], ['9:16 (phone, vertical)', 9 / 16], ['4:3', 4 / 3], ['1:1 (square)', 1], ['4:5', 4 / 5], ['3:4', 3 / 4]];
 const toSec = (s) => {
@@ -325,6 +326,7 @@ export default function CourseEditor() {
           </div>
         </div>
       </div>
+      <div style={{ marginTop: 16 }}><CourseReviews courseId={id} /></div>
       {modal && <LessonModal courseId={id} lesson={modal.lesson} ytStatus={yt.data} onClose={() => setModal(null)} />}
     </>
   );
