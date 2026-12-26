@@ -18,6 +18,8 @@ services:
     environment:
       NODE_ENV: production
       PUBLIC_URL: https://${DOMAIN}
+      # Wins over DATA_DIR=./data copied from .env.example (the image's filesystem is read-only)
+      DATA_DIR: /data
     volumes:
       - app-data:/data
     # Hardening: no root, no extra Linux privileges, read-only filesystem except the data volume

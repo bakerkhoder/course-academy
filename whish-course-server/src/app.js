@@ -38,6 +38,9 @@ export function createApp() {
         },
       },
       crossOriginEmbedderPolicy: false,
+      // YouTube's embedded player refuses to talk to a page that sends no referrer (helmet's default is
+      // no-referrer). This sends only "https://our-site" to other sites, never the page path.
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
   if (!config.isProd && process.env.NODE_ENV !== 'test') app.use(morgan('dev'));

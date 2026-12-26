@@ -48,6 +48,11 @@ const alice = client();
 const bob = client();
 let courseId, lessonPreview, lessonLocked, slug;
 
+test('pages send a referrer origin so the YouTube player works', async () => {
+  const res = await fetch(base + '/api/health');
+  assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+});
+
 test('login and roles', async () => {
   assert.equal((await admin('POST', '/api/auth/login', { email: 'admin@t.local', password: 'Admin12345!' })).status, 200);
   assert.equal((await emp('POST', '/api/auth/login', { email: 'emp@t.local', password: 'Emp1234567!' })).status, 200);
